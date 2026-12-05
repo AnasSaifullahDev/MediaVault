@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Media Vault icon">
+  <defs>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#55cfff"/><stop offset="1" stop-color="#1689f5"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a52cff"/><stop offset=".55" stop-color="#7818ef"/><stop offset="1" stop-color="#5420d8"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2=".9" y2="1">
+      <stop offset="0" stop-color="#f3eaff"/><stop offset=".48" stop-color="#c58aff"/><stop offset="1" stop-color="#7134ef"/>
+    </linearGradient>
+    <linearGradient id="play" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a51cff"/><stop offset=".55" stop-color="#7047ff"/><stop offset="1" stop-color="#36d8ff"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Rear cyan storage layer -->
+  <path d="M337 164 Q360 105 421 105 H711 Q779 105 802 166 L850 283 V630 Q850 675 811 704 L749 744 V330 Q749 277 697 264 L335 224 Z" fill="url(#blue)" filter="url(#glow)"/>
+  <path d="M337 164 Q360 105 421 105 H711 Q779 105 802 166 L850 283 V630 Q850 675 811 704 L749 744 V330 Q749 277 697 264 L335 224 Z" fill="url(#blue)"/>
+  <!-- Middle violet layer -->
+  <path d="M224 260 Q246 199 308 199 H632 Q694 199 718 257 L782 393 V680 Q782 727 739 752 L665 795 V421 Q665 371 616 358 L221 316 Z" fill="url(#purple)"/>
+  <!-- Front media vault body -->
+  <path d="M113 351 Q113 292 171 292 H493 Q548 292 570 344 L635 489 V738 Q635 795 580 806 L171 757 Q113 750 113 692 Z" fill="url(#front)"/>
+  <path d="M113 351 Q113 292 171 292 H493 Q548 292 570 344 L635 489 V738 Q635 795 580 806 L171 757 Q113 750 113 692 Z" fill="url(#shine)" opacity=".38"/>
+  <!-- Play symbol -->
+  <path d="M254 430 Q254 393 291 412 L437 496 Q474 518 437 541 L291 630 Q254 652 254 612 Z" fill="none" stroke="#160a32" stroke-width="26" stroke-linejoin="round"/>
+  <path d="M280 448 Q280 435 294 443 L416 513 Q431 522 416 532 L294 606 Q280 614 280 600 Z" fill="url(#play)"/>
+  <!-- Vault dial and horizontal locking bar -->
+  <path d="M575 562 H729" stroke="#160a32" stroke-width="27" stroke-linecap="round"/>
+  <circle cx="590" cy="562" r="79" fill="url(#front)" stroke="#160a32" stroke-width="22"/>
+  <circle cx="590" cy="562" r="48" fill="#180b35"/>
+  <circle cx="590" cy="562" r="19" fill="url(#play)"/>
+  <path d="M590 641 V772" stroke="#d8b5ff" stroke-width="18" stroke-linecap="round"/>
+</svg>

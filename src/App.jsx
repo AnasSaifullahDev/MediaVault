@@ -124,7 +124,7 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
       {entry.coverImage ? (
         <img className="mv-cover" src={entry.coverImage} alt={`${entry.title} cover`} />
       ) : (
-        <div className="mv-cover mv-cover-placeholder">MV</div>
+        <div className="mv-cover mv-cover-placeholder"><img src="/media-vault-icon.svg" alt=":(" /></div>
       )}
       <div className="mv-card-content">
         <div className="mv-card-heading">
@@ -364,27 +364,49 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
   )
 }
 
-function Sidebar({ page, setPage }) {
+function Sidebar({ page, setPage, collapsed, onToggle }) {
   const links = [
-    ['dashboard', 'Dashboard'],
-    ['entries', 'All Entries'],
-    ['media', 'Media'],
-    ['literature', 'Literature'],
+    ['dashboard', '/Home Icon.png', 'Dashboard'],
+    ['entries', '/Entries Icon.png', 'All Entries'],
+    ['media', '/Media Icon.png', 'Media'],
+    ['literature', '/Literature Icon.png', 'Literature'],
   ]
+
   return (
     <aside className="mv-sidebar">
-      <div className="mv-brand-mark">MV</div>
+      <button
+        className="mv-brand-mark"
+        type="button"
+        onClick={onToggle}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-expanded={!collapsed}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
+        <img src="/media-vault-icon.svg" alt="" />
+      </button>
+
       <p className="mv-sidebar-label">WORKSPACE</p>
+
       <nav>
-        {links.map(([key, label]) => (
-          <button key={key} type="button"
-            className={`mv-nav-link ${page === key ? 'active' : ''}`}
-            onClick={() => setPage(key)}>
-            <span>{label}</span>
+        {links.map(([id, icon, label]) => (
+          <button
+            key={id}
+            className={`mv-nav-link ${page === id ? 'active' : ''}`}
+            onClick={() => setPage(id)}
+            title={collapsed ? label : ''}
+          >
+            <img
+              src={icon}
+              alt=""
+              className="mv-nav-icon"
+            />
+
+            <span className="mv-nav-text">{label}</span>
           </button>
         ))}
       </nav>
-      <div className="mv-sidebar-footer">Your personal media archive</div>
+
+      <div className="mv-sidebar-footer">Media Vault</div>
     </aside>
   )
 }
@@ -399,6 +421,7 @@ export default function App() {
   const [typeFilter, setTypeFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
   const [ratingFilter, setRatingFilter] = useState('All')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   useEffect(() => {
     try {
@@ -579,8 +602,13 @@ export default function App() {
       : page === 'media' ? 'Media' : 'Literature'
 
   return (
-    <div className="mv-app">
-      <Sidebar page={page} setPage={setPage} />
+    <div className={`mv-app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
+      <Sidebar
+        page={page}
+        setPage={setPage}
+        collapsed={sidebarCollapsed}
+        onToggle={() => setSidebarCollapsed(prev => !prev)}
+      />
       <main className="mv-main">
         <header className="mv-topbar">
           <div>
@@ -609,15 +637,11 @@ export default function App() {
                 </article>
               ))}
             </section>
-            <section className="mv-dashboard-split">
+            <section className="mv-dashboard">
               <div className="mv-panel">
                 <h2>Library overview</h2>
                 <div className="mv-overview-row"><span>Media</span><strong>{stats.media}</strong></div>
                 <div className="mv-overview-row"><span>Literature</span><strong>{stats.literature}</strong></div>
-              </div>
-              <div className="mv-panel">
-                <h2>Latest entries</h2>
-                <p className="mv-muted">Your 5 most recently added titles.</p>
               </div>
             </section>
             <section className="mv-section">
