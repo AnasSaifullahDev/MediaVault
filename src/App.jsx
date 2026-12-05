@@ -1,909 +1,700 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
-function Sidebar() {
-  return (
-    <aside className="w-full lg:w-64 shrink-0 p-6 text-left">
-      <nav>
-        <ul>
-          <li><a href="#dashboard">Dashboard</a></li>
-          <li><a href="#entries">All Entries</a></li>
-          <li><a href="#media">Media</a></li>
-          <li><a href="#literature">Literature</a></li>
-        </ul>
-      </nav>
-    </aside>
-  )
+const TYPE_OPTIONS = {
+  Media: ['Anime', 'Movie', 'TV Show', 'Episode', 'Season', 'ONA', 'OVA', 'Other Media'],
+  Literature: ['Book', 'Novel', 'Poetry', 'Manga', 'Manhwa', 'Manhua', 'Other Literature'],
 }
 
-function MediaCard({
-  title,
-  type,
-  status,
-  currentProgress,
-  totalProgress,
-  rating,
-  progressUnit,
-  id,
-  onProgressChange,
-  onStatusChange,
-  onTotalChange,
-  onDelete,
-  statusOptions,
-}) {
-  
-  const [editedTotal, setEditedTotal] = useState(
-    totalProgress === null ? '' : String(totalProgress)
+const PROGRESS_UNITS = {
+  Anime: 'Episode',
+  'TV Show': 'Episode',
+  Episode: 'Episode',
+  Season: 'Episode',
+  ONA: 'Episode',
+  OVA: 'Episode',
+  Movie: 'Part',
+  Book: 'Page',
+  Novel: 'Page',
+  Poetry: 'Poem',
+  Manga: 'Chapter',
+  Manhwa: 'Chapter',
+  Manhua: 'Chapter',
+}
+
+const STATUSES = ['Planned', 'In Progress', 'On Hold', 'Dropped', 'Completed']
+const RATINGS = ['Masterpiece', 'Recommended', 'TimePass', 'Not Worth the Hype']
+const STORAGE_KEY = 'mediaEntries'
+
+const starterEntries = [
+  {
+    id: 'sample-anime',
+    title: 'Example Anime',
+    category: 'Media',
+    type: 'Anime',
+    status: 'In Progress',
+    currentProgress: 5,
+    totalProgress: 12,
+    progressUnit: 'Episode',
+    rating: 'Recommended',
+    genre: 'Action',
+    description: 'A sample entry. You can edit or delete it.',
+    coverImage: '',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'sample-manga',
+    title: 'Example Manga',
+    category: 'Literature',
+    type: 'Manga',
+    status: 'Planned',
+    currentProgress: 0,
+    totalProgress: null,
+    progressUnit: 'Chapter',
+    rating: null,
+    genre: 'Adventure',
+    description: '',
+    coverImage: '',
+    createdAt: new Date(Date.now() - 1000).toISOString(),
+  },
+]
+
+function loadEntries() {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY)
+    if (stored === null) return starterEntries
+    const parsed = JSON.parse(stored)
+    if (!Array.isArray(parsed)) return starterEntries
+
+    return parsed.filter((entry) => (
+      entry &&
+      typeof entry === 'object' &&
+      typeof entry.id === 'string' &&
+      typeof entry.title === 'string' &&
+      entry.title.trim() &&
+      Object.keys(TYPE_OPTIONS).includes(entry.category) &&
+      TYPE_OPTIONS[entry.category].includes(entry.type) &&
+      STATUSES.includes(entry.status) &&
+      (entry.currentProgress === null ||
+        (Number.isInteger(entry.currentProgress) && entry.currentProgress >= 0)) &&
+      (entry.totalProgress === null ||
+        (Number.isInteger(entry.totalProgress) && entry.totalProgress > 0)) &&
+      (entry.currentProgress === null || entry.totalProgress === null ||
+        entry.currentProgress <= entry.totalProgress)
+    )).map((entry) => ({
+      ...entry,
+      rating: RATINGS.includes(entry.rating) ? entry.rating : null,
+      genre: entry.genre || '',
+      description: entry.description || '',
+      coverImage: entry.coverImage || '',
+      progressUnit: entry.progressUnit || PROGRESS_UNITS[entry.type] || 'Unit',
+      createdAt: entry.createdAt || new Date().toISOString(),
+    }))
+  } catch (error) {
+    console.error('Could not load MediaVault entries:', error)
+    return starterEntries
+  }
+}
+
+function formatProgress(entry) {
+  const current = entry.currentProgress ?? 0
+  const unit = entry.progressUnit || 'Unit'
+  if (entry.totalProgress === null) return `${current} ${unit}${current === 1 ? '' : 's'}`
+  return `${current} / ${entry.totalProgress} ${unit.toLowerCase()}s`
+}
+
+function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, onEdit }) {
+  const [totalInput, setTotalInput] = useState(
+    entry.totalProgress === null ? '' : String(entry.totalProgress),
   )
 
   useEffect(() => {
-    setEditedTotal(totalProgress === null ? '' : String(totalProgress))
-  }, [totalProgress])
+    setTotalInput(entry.totalProgress === null ? '' : String(entry.totalProgress))
+  }, [entry.totalProgress])
 
-  const progressPercentage =
-  totalProgress !== null &&
-  totalProgress > 0 &&
-  currentProgress !== null
-    ? Math.round((currentProgress / totalProgress) * 100)
+  const percentage = entry.totalProgress > 0
+    ? Math.min(100, Math.round(((entry.currentProgress ?? 0) / entry.totalProgress) * 100))
     : null
+  const lockedCompleted = entry.status === 'Completed' &&
+    entry.totalProgress !== null &&
+    entry.currentProgress !== entry.totalProgress
 
   return (
-    <article className="bg-gray-800 p-4 rounded-lg">
-      <h2>{title}</h2>
-      <p>{type} • {status}</p>
+    <article className="mv-card">
+      {entry.coverImage ? (
+        <img className="mv-cover" src={entry.coverImage} alt={`${entry.title} cover`} />
+      ) : (
+        <div className="mv-cover mv-cover-placeholder">MV</div>
+      )}
+      <div className="mv-card-content">
+        <div className="mv-card-heading">
+          <div>
+            <span className="mv-eyebrow">{entry.category} · {entry.type}</span>
+            <h3>{entry.title}</h3>
+          </div>
+          <span className={`mv-status status-${entry.status.toLowerCase().replaceAll(' ', '-')}`}>
+            {entry.status}
+          </span>
+        </div>
 
-        <label htmlFor={`status-${id}`}>Update Status</label>
+        {entry.description && <p className="mv-description">{entry.description}</p>}
+        {entry.genre && <p className="mv-muted">Genre: {entry.genre}</p>}
 
-        <select
-          id={`status-${id}`}
-          value={status}
-          onChange={(event) => onStatusChange(id, event.target.value)}
-          className="block mt-2 p-2 rounded bg-gray-700 text-white"
-        >
-          {statusOptions.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-        {currentProgress !== null && (
-          <p>
-            {progressUnit} {currentProgress}
-            {totalProgress !== null && ` / ${totalProgress}`}
-          </p>
-        )}
-        {progressPercentage !== null && (
-          <p className="mt-2 text-purple-400 font-semibold">
-            Completed: {progressPercentage}%
-          </p>
-        )}        
-        {progressPercentage !== null && (
-          <div className="mt-3">
-            <div
-              role="progressbar"
-              aria-label={`${title} completion progress`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={progressPercentage}
-              className="w-full h-3 bg-gray-700 rounded-full overflow-hidden"
-            >
-              <div
-                className="h-full bg-purple-500 rounded-full transition-all duration-300"
-                style={{ width: `${progressPercentage}%` }}
-              />
-            </div>
+        <div className="mv-progress-line">
+          <strong>{formatProgress(entry)}</strong>
+          {percentage !== null && <span>{percentage}%</span>}
+        </div>
+        {percentage !== null && (
+          <div className="mv-progress-track" role="progressbar"
+            aria-label={`${entry.title} completion`}
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow={percentage}>
+            <div className="mv-progress-fill" style={{ width: `${percentage}%` }} />
           </div>
         )}
-        {currentProgress !== null && (
-          <div className="mt-3">
-            <label htmlFor={`total-${id}`}>
-              Edit Total Progress
-            </label>
-                
+
+        <div className="mv-card-controls">
+          <label>
+            Status
+            <select value={entry.status} onChange={(event) => onStatus(entry.id, event.target.value)}>
+              {STATUSES.map((status) => <option key={status}>{status}</option>)}
+            </select>
+          </label>
+          <label>
+            Rating
+            <select value={entry.rating || ''} onChange={(event) => onRating(entry.id, event.target.value || null)}>
+              <option value="">Unrated</option>
+              {RATINGS.map((rating) => <option key={rating}>{rating}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="mv-progress-editor">
+          <label>
+            Total {entry.progressUnit || 'Units'} (blank = unknown)
             <input
-              id={`total-${id}`}
-              type="number"
-              min="1"
-              step="1"
-              value={editedTotal}
-              onChange={(event) => setEditedTotal(event.target.           value)}
-              className="block mt-1 p-2 rounded bg-gray-700 text-white"
+              type="number" min="1" step="1" value={totalInput}
+              onChange={(event) => setTotalInput(event.target.value)}
             />
-        
-            <button
-              type="button"
-              onClick={() => {
-                const newTotal =
-                  editedTotal.trim() === ''
-                    ? null
-                    : Number(editedTotal)
-              
-                const accepted = onTotalChange(id, newTotal)
-              
-                if (!accepted) {
-                  setEditedTotal(
-                    totalProgress === null ? '' : String(totalProgress)
-                  )
-                }
-              }}
-              className="mt-2 bg-purple-600 text-white px-3         py-1 rounded"
-            >
-              Save Total
-            </button>
-          </div>
-        )}
-        {currentProgress !== null && (
-          <button
-            type="button"
-            onClick={() => onProgressChange(id,           currentProgress - 1)}
-            className="mt-2 ml-2 bg-gray-700 text-white px-3 py-1 rounded"
-          >
-            -1 Progress
+          </label>
+          <button className="mv-button mv-button-secondary" type="button"
+            onClick={() => {
+              const value = totalInput.trim() === '' ? null : Number(totalInput)
+              const accepted = onTotal(entry.id, value)
+              if (!accepted) setTotalInput(entry.totalProgress === null ? '' : String(entry.totalProgress))
+            }}>
+            Save total
           </button>
-        )}
-        {currentProgress !== null && (
-          <button
-            type="button"
-            onClick={() => onProgressChange(id, currentProgress + 1)}
-            className="mt-2 bg-purple-600 text-white px-3 py-1 rounded"
-          >
-            +1 Progress
+        </div>
+
+        <div className="mv-actions">
+          <button className="mv-button mv-button-secondary" type="button"
+            disabled={entry.currentProgress === null || entry.currentProgress <= 0 || lockedCompleted}
+            onClick={() => onProgress(entry.id, (entry.currentProgress ?? 0) - 1)}>
+            −1
           </button>
+          <button className="mv-button" type="button"
+            disabled={lockedCompleted || (entry.totalProgress !== null &&
+              (entry.currentProgress ?? 0) >= entry.totalProgress)}
+            onClick={() => onProgress(entry.id, (entry.currentProgress ?? 0) + 1)}>
+            +1 {entry.progressUnit || 'Unit'}
+          </button>
+          <button className="mv-button mv-button-secondary" type="button" onClick={() => onEdit(entry)}>
+            Edit
+          </button>
+          <button className="mv-button mv-button-danger" type="button" onClick={() => onDelete(entry.id)}>
+            Delete
+          </button>
+        </div>
+        {lockedCompleted && (
+          <p className="mv-note">This entry remains Completed and progress is locked until you select a new status.</p>
         )}
-        <button
-          type="button"
-          onClick={() => onDelete(id)}
-          className="mt-2 ml-2 rounded bg-red-600 px-3 py-1 text-white"
-        >
-          Delete
-        </button>
-        {rating !== null && <p>Rating: {rating}</p>}
+        {entry.rating && <p className="mv-rating">Rating: {entry.rating}</p>}
+      </div>
     </article>
   )
 }
 
-const initialMediaEntries = [
-  {
-    id: 1,
-    title: "Example Anime",
-    type: "Anime",
-    status: "In Progress",
-    currentProgress: 5,
-    totalProgress: 12,
-    progressUnit: "Episode",
-    rating: "Recommended",
-  },
-  {
-    id: 2,
-    title: "Example Movie",
-    type: "Movie",
-    status: "Completed",
-    currentProgress: 1,
-    totalProgress: 1,
-    progressUnit: "Part",
-    rating: null,
-  },
-  {
-    id: 3,
-    title: "Example Ongoing Anime",
-    type: "Anime",
-    status: "In Progress",
-    currentProgress: 8,
-    totalProgress: null,
-    progressUnit: "Episode",
-    rating: null,
-  },
-  {
-    id: 4,
-    title: "Example Manga",
-    type: "Manga",
-    status: "In Progress",
-    currentProgress: 15,
-    totalProgress: 100,
-    rating: "Recommended",
-    progressUnit: "Chapter",
-  },
-]
+function EntryForm({ initialEntry, onSubmit, onBack }) {
+  const [title, setTitle] = useState(initialEntry?.title || '')
+  const [category, setCategory] = useState(initialEntry?.category || 'Media')
+  const [type, setType] = useState(initialEntry?.type || 'Anime')
+  const [status, setStatus] = useState(initialEntry?.status || 'Planned')
+  const [current, setCurrent] = useState(
+    initialEntry?.currentProgress == null ? '' : String(initialEntry.currentProgress),
+  )
+  const [total, setTotal] = useState(
+    initialEntry?.totalProgress == null ? '' : String(initialEntry.totalProgress),
+  )
+  const [rating, setRating] = useState(initialEntry?.rating || '')
+  const [genre, setGenre] = useState(initialEntry?.genre || '')
+  const [description, setDescription] = useState(initialEntry?.description || '')
+  const [coverUrl, setCoverUrl] = useState(initialEntry?.coverImage || '')
+  const [error, setError] = useState('')
 
-const typeOptions = {
-  Media: ['Anime', 'Movie', 'TV Show'],
-  Literature: ['Manga', 'Manhwa', 'Manhua', 'Novel', 'Book'],
-}
+  const unit = PROGRESS_UNITS[type] || 'Unit'
 
-const progressUnits = {
-  Anime: 'Episode',
-  'TV Show': 'Episode',
-  Manga: 'Chapter',
-  Manhwa: 'Chapter',
-  Manhua: 'Chapter',
-  Novel: 'Chapter',
-  Book: 'Page',
-  Movie: 'Part',
-}
-
-const statusOptions = [
-  'Planned',
-  'In Progress',
-  'On Hold',
-  'Dropped',
-  'Completed',
-]
-
-function App() {
-
-  const [isCreateOpen, setIsCreateOpen] = useState(false)
-  const [entryTitle, setEntryTitle] = useState('')
-  const [entryCategory, setEntryCategory] = useState('Media')
-  const [entryType, setEntryType] = useState('Anime')
-  const [entryStatus, setEntryStatus] = useState('Planned')
-  const [titleError, setTitleError] = useState('')
-  const [mediaEntries, setMediaEntries] = useState(loadMediaEntries)
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [entryCurrentProgress, setEntryCurrentProgress] = useState('')
-  const [entryTotalProgress, setEntryTotalProgress] = useState('')
-  const selectedProgressUnit = progressUnits[entryType] ?? 'Unit'
-  
-  function loadMediaEntries() {
-    try {
-      const savedEntries = localStorage.getItem('mediaEntries')
-    
-      if (savedEntries === null) {
-        return initialMediaEntries
-      }
-    
-      const parsedEntries = JSON.parse(savedEntries)
-    
-      if (!Array.isArray(parsedEntries)) {
-        return initialMediaEntries
-      }
-          
-      return parsedEntries.filter((entry) => {
-        if (
-          entry === null ||
-          typeof entry !== 'object' ||
-          Array.isArray(entry)
-        ) {
-          return false
-        }
-      
-        const validId =
-          (typeof entry.id === 'string' && entry.id.trim() !== '') ||
-          (typeof entry.id === 'number' && Number.isFinite(entry.id))
-      
-        const validTitle =
-          typeof entry.title === 'string' &&
-          entry.title.trim() !== ''
-      
-        const validType =
-          typeof entry.type === 'string' &&
-          Object.values(typeOptions).flat().includes(entry.type)
-      
-        const validStatus =
-          statusOptions.includes(entry.status)
-      
-        const validCurrentProgress =
-          entry.currentProgress === null ||
-          (
-            Number.isInteger(entry.currentProgress) &&
-            entry.currentProgress >= 0
-          )
-        
-        const validTotalProgress =
-          entry.totalProgress === null ||
-          (
-            Number.isInteger(entry.totalProgress) &&
-            entry.totalProgress > 0
-          )
-        
-        const validProgressRange =
-          entry.currentProgress === null ||
-          entry.totalProgress === null ||
-          entry.currentProgress <= entry.totalProgress
-        
-        return (
-          validId &&
-          validTitle &&
-          validType &&
-          validStatus &&
-          validCurrentProgress &&
-          validTotalProgress &&
-          validProgressRange
-        )
-      })
-    } catch (error) {
-      console.error('Could not load media entries:', error)
-      return initialMediaEntries
-    }
+  function changeCategory(nextCategory) {
+    setCategory(nextCategory)
+    setType(TYPE_OPTIONS[nextCategory][0])
+    setCurrent('')
+    setTotal('')
   }
-  
+
+  function handleCoverUpload(event) {
+    const file = event.target.files?.[0]
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file.')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError('Please choose an image smaller than 2 MB.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => setCoverUrl(String(reader.result))
+    reader.onerror = () => setError('Could not read that image.')
+    reader.readAsDataURL(file)
+  }
+
+  function submit(event) {
+    event.preventDefault()
+    setError('')
+    if (!title.trim()) return setError('Title is required.')
+
+    const currentValue = current.trim() === '' ? null : Number(current)
+    const totalValue = total.trim() === '' ? null : Number(total)
+    if (currentValue !== null && (!Number.isInteger(currentValue) || currentValue < 0)) {
+      return setError('Current progress must be a non-negative whole number.')
+    }
+    if (totalValue !== null && (!Number.isInteger(totalValue) || totalValue <= 0)) {
+      return setError('Total progress must be a positive whole number.')
+    }
+    if (currentValue !== null && totalValue !== null && currentValue > totalValue) {
+      return setError('Current progress cannot exceed total progress.')
+    }
+
+    onSubmit({
+      title: title.trim(), category, type, status,
+      currentProgress: currentValue === null && totalValue !== null ? 0 : currentValue,
+      totalProgress: totalValue,
+      progressUnit: unit,
+      rating: rating || null,
+      genre: genre.trim(),
+      description: description.trim(),
+      coverImage: coverUrl.trim(),
+    })
+  }
+
+  return (
+    <div className="mv-modal-backdrop" role="presentation">
+      <section className="mv-modal" role="dialog" aria-modal="true"
+        aria-labelledby="entry-form-title">
+        <div className="mv-modal-header">
+          <div>
+            <span className="mv-eyebrow">{initialEntry ? 'UPDATE YOUR LIBRARY' : 'EXPAND YOUR LIBRARY'}</span>
+            <h2 id="entry-form-title">{initialEntry ? 'Edit entry' : 'Create new entry'}</h2>
+          </div>
+          <button className="mv-close" type="button" onClick={onBack} aria-label="Close form">×</button>
+        </div>
+
+        <form onSubmit={submit} className="mv-form">
+          <label>Title *
+            <input autoFocus value={title} onChange={(event) => setTitle(event.target.value)}
+              placeholder="Enter title" />
+          </label>
+
+          <div className="mv-form-grid">
+            <label>Category *
+              <select value={category} onChange={(event) => changeCategory(event.target.value)}>
+                <option>Media</option><option>Literature</option>
+              </select>
+            </label>
+            <label>Type *
+              <select value={type} onChange={(event) => setType(event.target.value)}>
+                {TYPE_OPTIONS[category].map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Status *
+              <select value={status} onChange={(event) => setStatus(event.target.value)}>
+                {STATUSES.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Rating
+              <select value={rating} onChange={(event) => setRating(event.target.value)}>
+                <option value="">Unrated</option>
+                {RATINGS.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>Current progress ({unit})
+              <input type="number" min="0" step="1" value={current}
+                onChange={(event) => setCurrent(event.target.value)} placeholder="0" />
+            </label>
+            <label>Total {unit}s (optional)
+              <input type="number" min="1" step="1" value={total}
+                onChange={(event) => setTotal(event.target.value)} placeholder="Unknown" />
+            </label>
+          </div>
+
+          <label>Genre
+            <input value={genre} onChange={(event) => setGenre(event.target.value)}
+              placeholder="e.g. Action, Fantasy, Romance" />
+          </label>
+          <label>Description
+            <textarea rows="3" value={description} onChange={(event) => setDescription(event.target.value)}
+              placeholder="Add a short description..." />
+          </label>
+          <label>Cover image URL
+            <input value={coverUrl} onChange={(event) => setCoverUrl(event.target.value)}
+              placeholder="https://example.com/cover.jpg" />
+          </label>
+          <label>Or upload a cover image (max 2 MB)
+            <input type="file" accept="image/*" onChange={handleCoverUpload} />
+          </label>
+          {coverUrl && <img className="mv-form-cover-preview" src={coverUrl} alt="Cover preview" />}
+
+          {error && <p className="mv-error" role="alert">{error}</p>}
+          <div className="mv-form-actions">
+            <button className="mv-button mv-button-secondary" type="button" onClick={onBack}>Back</button>
+            <button className="mv-button" type="submit">{initialEntry ? 'Save changes' : 'Create entry'}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  )
+}
+
+function Sidebar({ page, setPage }) {
+  const links = [
+    ['dashboard', 'Dashboard'],
+    ['entries', 'All Entries'],
+    ['media', 'Media'],
+    ['literature', 'Literature'],
+  ]
+  return (
+    <aside className="mv-sidebar">
+      <div className="mv-brand-mark">MV</div>
+      <p className="mv-sidebar-label">WORKSPACE</p>
+      <nav>
+        {links.map(([key, label]) => (
+          <button key={key} type="button"
+            className={`mv-nav-link ${page === key ? 'active' : ''}`}
+            onClick={() => setPage(key)}>
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
+      <div className="mv-sidebar-footer">Your personal media archive</div>
+    </aside>
+  )
+}
+
+export default function App() {
+  const [entries, setEntries] = useState(loadEntries)
+  const [page, setPage] = useState('dashboard')
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [editingEntry, setEditingEntry] = useState(null)
+  const [search, setSearch] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('All')
+  const [typeFilter, setTypeFilter] = useState('All')
+  const [statusFilter, setStatusFilter] = useState('All')
+  const [ratingFilter, setRatingFilter] = useState('All')
+
   useEffect(() => {
     try {
-      localStorage.setItem(
-        'mediaEntries',
-        JSON.stringify(mediaEntries)
-      )
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
     } catch (error) {
-      console.error('Could not save media entries:', error)
+      console.error('Could not save MediaVault entries:', error)
+      window.alert('Your browser could not save the library. Storage may be full.')
     }
-  }, [mediaEntries])
+  }, [entries])
 
-  function validateTitle() {
-    if (entryTitle.trim() === '') {
-      setTitleError('Title is required.')
-      return false
-    }
+  const sortedEntries = useMemo(() => [...entries].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+  ), [entries])
 
-    setTitleError('')
-    return true
+  const visibleEntries = useMemo(() => sortedEntries.filter((entry) => {
+    const matchesSearch = `${entry.title} ${entry.genre} ${entry.description}`
+      .toLowerCase().includes(search.toLowerCase())
+    const matchesCategory = categoryFilter === 'All' || entry.category === categoryFilter
+    const matchesType = typeFilter === 'All' || entry.type === typeFilter
+    const matchesStatus = statusFilter === 'All' || entry.status === statusFilter
+    const matchesRating = ratingFilter === 'All' ||
+      (ratingFilter === 'Unrated' ? !entry.rating : entry.rating === ratingFilter)
+    const matchesPage = page === 'media' ? entry.category === 'Media'
+      : page === 'literature' ? entry.category === 'Literature' : true
+    return matchesSearch && matchesCategory && matchesType &&
+      matchesStatus && matchesRating && matchesPage
+  }), [sortedEntries, search, categoryFilter, typeFilter, statusFilter, ratingFilter, page])
+
+  const stats = useMemo(() => ({
+    total: entries.length,
+    completed: entries.filter((entry) => entry.status === 'Completed').length,
+    inProgress: entries.filter((entry) => entry.status === 'In Progress').length,
+    planned: entries.filter((entry) => entry.status === 'Planned').length,
+    onHold: entries.filter((entry) => entry.status === 'On Hold').length,
+    dropped: entries.filter((entry) => entry.status === 'Dropped').length,
+    media: entries.filter((entry) => entry.category === 'Media').length,
+    literature: entries.filter((entry) => entry.category === 'Literature').length,
+  }), [entries])
+
+  function closeForm() {
+    setIsCreateOpen(false)
+    setEditingEntry(null)
   }
 
-  function resetForm() {
-    setEntryTitle('')
-    setEntryCategory('Media')
-    setEntryType('Anime')
-    setEntryStatus('Planned')
-    setTitleError('')
-    setEntryCurrentProgress('')
-    setEntryTotalProgress('')
-  }
-
-
-  function handleSubmit(event) {
-    event.preventDefault()
-
-    // 1. Validate title
-    if (!validateTitle()) return
-
-    // 2. Convert input values
-    const currentProgress =
-      entryCurrentProgress.trim() === ''
-        ? null
-        : Number(entryCurrentProgress)
-
-    const totalProgress =
-      entryTotalProgress.trim() === ''
-        ? null
-        : Number(entryTotalProgress)
-
-    // 3. Validate progress
-    if (
-      currentProgress !== null &&
-      (!Number.isInteger(currentProgress) || currentProgress < 0)
-    ) {
-      window.alert('Current progress must be a non-negative whole number.')
-      return
-    }
-
-    if (
-      totalProgress !== null &&
-      (!Number.isInteger(totalProgress) || totalProgress <= 0)
-    ) {
-      window.alert('Total progress must be a positive whole number.')
-      return
-    }
-
-    if (
-      currentProgress !== null &&
-      totalProgress !== null &&
-      currentProgress > totalProgress
-    ) {
-      window.alert('Current progress cannot exceed total progress.')
-      return
-    }
-
-    // 4. Prepare saved values
-    const savedCurrentProgress =
-      currentProgress === null && totalProgress !== null
-        ? 0
-        : currentProgress
-
-    let savedStatus = entryStatus
-
-    // 5. Automatically complete at known total
-    if (
-      totalProgress !== null &&
-      savedCurrentProgress === totalProgress
-    ) {
-      savedStatus = 'Completed'
-    }
-
-    // 6. Validate manually selected Completed
-    if (savedStatus === 'Completed' && totalProgress === null) {
+  function saveEntry(values) {
+    if (values.status === 'Completed' && values.totalProgress === null) {
       window.alert('Enter a valid total before marking an entry Completed.')
       return
     }
 
-    // 7. Confirm early completion
-    if (
-      savedStatus === 'Completed' &&
-      savedCurrentProgress !== totalProgress
-    ) {
+    let status = values.status
+    let currentProgress = values.currentProgress
+    if (values.totalProgress !== null && currentProgress === values.totalProgress) {
+      status = 'Completed'
+    } else if (status === 'Completed') {
       const confirmed = window.confirm(
-        'Mark this entry Completed?\n\n' +
-        'Current progress will be set to the total.'
+        'Mark this entry Completed? Current progress will be set equal to the total.',
       )
-
       if (!confirmed) return
+      currentProgress = values.totalProgress
     }
 
-    // 8. Create entry after all checks pass
-    const newEntry = {
-      id: crypto.randomUUID(),
-      title: entryTitle.trim(),
-      category: entryCategory,
-      type: entryType,
-      status: savedStatus,
-      currentProgress:
-        savedStatus === 'Completed'
-          ? totalProgress
-          : savedCurrentProgress,
-      totalProgress: totalProgress,
-      progressUnit: progressUnits[entryType] ?? null,
-      rating: null,
+    if (editingEntry) {
+      setEntries((previous) => previous.map((entry) => entry.id === editingEntry.id
+        ? { ...entry, ...values, status, currentProgress }
+        : entry))
+    } else {
+      setEntries((previous) => [{
+        ...values,
+        status,
+        currentProgress,
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+      }, ...previous])
     }
-
-    // 9. Save entry
-    setMediaEntries((previousEntries) => [
-      newEntry,
-      ...previousEntries,
-    ])
-
-    // 10. Reset and close only after success
-    resetForm()
-    setIsCreateOpen(false)
+    closeForm()
   }
 
-  function updateEntryStatus(targetId, newStatus) {
-    const entry = mediaEntries.find(
-      (item) => item.id === targetId
-    )
-
+  function changeStatus(id, nextStatus) {
+    const entry = entries.find((item) => item.id === id)
     if (!entry) return
 
-    if (newStatus === 'Completed') {
-      if (
-        entry.totalProgress === null ||
-        entry.totalProgress === undefined ||
-        entry.totalProgress <= 0
-      ) {
-        window.alert(
-          'Enter a valid total progress before marking  this entry Completed.'
-        )
+    if (nextStatus === 'Completed') {
+      if (!entry.totalProgress || entry.totalProgress <= 0) {
+        window.alert('Enter a valid total progress before marking this entry Completed.')
         return
       }
-
-      if (entry.currentProgress !== entry.  totalProgress) {
+      if ((entry.currentProgress ?? 0) !== entry.totalProgress) {
         const confirmed = window.confirm(
-          `Complete "${entry.title}"?\n\n` +
-          `Progress will change from ${entry. currentProgress ?? 0}` +
-          ` to ${entry.totalProgress}.\n\n` +
-          'Press OK to confirm or Cancel to keep the  entry unchanged.'
+          `Complete "${entry.title}"? Progress will be set to ${entry.totalProgress}.`,
         )
-
         if (!confirmed) return
       }
+      setEntries((previous) => previous.map((item) => item.id === id
+        ? { ...item, currentProgress: item.totalProgress, status: 'Completed' }
+        : item))
+      return
+    }
+    setEntries((previous) => previous.map((item) => item.id === id
+      ? { ...item, status: nextStatus }
+      : item))
+  }
 
-      setMediaEntries((previousEntries) =>
-        previousEntries.map((item) =>
-          item.id === targetId
-            ? {
-                ...item,
-                currentProgress: item.totalProgress,
-                status: 'Completed',
-              }
-            : item
-        )
+  function changeProgress(id, nextProgress) {
+    const entry = entries.find((item) => item.id === id)
+    if (!entry || !Number.isInteger(nextProgress) || nextProgress < 0) return
+
+    if (entry.status === 'Completed' && nextProgress < (entry.currentProgress ?? 0)) {
+      const choice = window.prompt(
+        'Choose a new status to change completed progress:\n1. In Progress\n2. On Hold\n3. Dropped\n\nCancel keeps the entry Completed.',
       )
-
+      const choices = { 1: 'In Progress', 2: 'On Hold', 3: 'Dropped' }
+      if (!choices[choice]) return
+      setEntries((previous) => previous.map((item) => item.id === id
+        ? { ...item, currentProgress: nextProgress, status: choices[choice] }
+        : item))
       return
     }
 
-    setMediaEntries((previousEntries) =>
-      previousEntries.map((item) =>
-        item.id === targetId
-          ? { ...item, status: newStatus }
-          : item
-      )
-    )
+    if (entry.totalProgress !== null && nextProgress > entry.totalProgress) return
+    const reachesTotal = entry.totalProgress !== null && nextProgress === entry.totalProgress
+    setEntries((previous) => previous.map((item) => item.id === id
+      ? { ...item, currentProgress: nextProgress, status: reachesTotal ? 'Completed' : item.status }
+      : item))
   }
 
-  function updateEntryProgress(targetId, newProgress) {
-    setMediaEntries((previousEntries) =>
-      previousEntries.map((entry) => {
-        if (entry.id !== targetId) return entry
-
-        if (!Number.isInteger(newProgress) || newProgress < 0) {
-          return entry
-        }
-
-        if (
-          entry.totalProgress !== null &&
-          newProgress > entry.totalProgress
-        ) {
-          return entry
-        }
-
-        if (
-          entry.status === 'Completed' &&
-          newProgress < entry.currentProgress
-        ) {
-          return entry
-        }
-
-        const isComplete =
-          entry.totalProgress !== null &&
-          newProgress === entry.totalProgress
-
-        return {
-          ...entry,
-          currentProgress: newProgress,
-          status: isComplete ? 'Completed' : entry. status,
-        }
-      })
-    )
-  }
-
-  function updateEntryTotal(targetId, newTotal) {
-    if (
-      newTotal !== null &&
-      (!Number.isInteger(newTotal) || newTotal <= 0)
-    ) {
-      window.alert('Total progress must be a positive   whole number.')
+  function changeTotal(id, nextTotal) {
+    if (nextTotal !== null && (!Number.isInteger(nextTotal) || nextTotal <= 0)) {
+      window.alert('Total progress must be a positive whole number.')
       return false
     }
-
-    const entry = mediaEntries.find(
-      (item) => item.id === targetId
-    )
-
+    const entry = entries.find((item) => item.id === id)
     if (!entry) return false
+    const current = entry.currentProgress ?? 0
 
-    if (
-      entry.currentProgress !== null &&
-      newTotal !== null &&
-      newTotal < entry.currentProgress
-    ) {
-      window.alert(
-        'Total cannot be smaller than current progress.'
-      )
+    if (nextTotal !== null && nextTotal < current) {
+      window.alert('Total cannot be smaller than current progress.')
       return false
     }
 
-    if (
-      entry.status === 'Completed' &&
-      (
-        newTotal === null ||
-        (
-          entry.currentProgress !== null &&
-          newTotal > entry.currentProgress
-        )
-      )
-    ) {
-      const choice = window.prompt(
-        'Increasing the total requires a new status:\n'   +
-        '1. In Progress\n' +
-        '2. On Hold\n' +
-        '3. Dropped\n\n' +
-        'Press Cancel to keep the entry unchanged.'
-      )
-
-      const choices = {
-        '1': 'In Progress',
-        '2': 'On Hold',
-        '3': 'Dropped',
+    if (entry.status === 'Completed' &&
+      (nextTotal === null || nextTotal > current)) {
+      if (nextTotal === null) {
+        window.alert('A Completed entry must have a known total. Choose another status first.')
+        return false
       }
-
-      const newStatus = choices[choice]
-
-      if (!newStatus) return false
-
-      setMediaEntries((previousEntries) =>
-        previousEntries.map((item) =>
-          item.id === targetId
-            ? {
-                ...item,
-                totalProgress: newTotal,
-                status: newStatus,
-              }
-            : item
-        )
+      const choice = window.prompt(
+        'The new total is greater than current progress. Choose a new status:\n1. In Progress\n2. On Hold\n3. Dropped\n\nCancel keeps the entry Completed with progress locked.',
       )
-
+      const choices = { 1: 'In Progress', 2: 'On Hold', 3: 'Dropped' }
+      const selectedStatus = choices[choice]
+      setEntries((previous) => previous.map((item) => item.id === id
+        ? { ...item, totalProgress: nextTotal, status: selectedStatus || 'Completed' }
+        : item))
       return true
     }
 
-    setMediaEntries((previousEntries) =>
-      previousEntries.map((item) =>
-        item.id === targetId
-          ? { ...item, totalProgress: newTotal }
-          : item
-      )
-    )
-
+    const isNowComplete = nextTotal !== null && current === nextTotal
+    setEntries((previous) => previous.map((item) => item.id === id
+      ? {
+          ...item,
+          totalProgress: nextTotal,
+          status: isNowComplete ? 'Completed' : item.status,
+        }
+      : item))
     return true
   }
 
-  function deleteEntry(targetId) {
-    const entry = mediaEntries.find(
-      (item) => item.id === targetId
-    )
-
+  function deleteEntry(id) {
+    const entry = entries.find((item) => item.id === id)
     if (!entry) return
-
-    const confirmed = window.confirm(
-      `Delete "${entry.title}"?\n\nThis action cannot be undone.`
-    )
-
-    if (!confirmed) return
-
-    setMediaEntries((previousEntries) =>
-      previousEntries.filter(
-        (item) => item.id !== targetId
-      )
-    )
+    if (!window.confirm(`Delete "${entry.title}"? This cannot be undone.`)) return
+    setEntries((previous) => previous.filter((item) => item.id !== id))
   }
 
-  function requestProgressChange(targetId, newProgress)   {
-    const entry = mediaEntries.find(
-      (item) => item.id === targetId
-    )
-
-    if (!entry) return
-
-    if (
-      entry.status === 'Completed' &&
-      newProgress < entry.currentProgress
-    ) {
-      const choice = window.prompt(
-        'Choose a new status:\n' +
-        '1. In Progress\n' +
-        '2. On Hold\n' +
-        '3. Dropped\n\n' +
-        'Press Cancel to keep Completed.'
-      )
-
-      const choices = {
-        '1': 'In Progress',
-        '2': 'On Hold',
-        '3': 'Dropped',
-      }
-
-      const newStatus = choices[choice]
-
-      if (!newStatus) return
-
-      setMediaEntries((previousEntries) =>
-        previousEntries.map((item) =>
-          item.id === targetId
-            ? {
-                ...item,
-                currentProgress: newProgress,
-                status: newStatus,
-              }
-            : item
-        )
-      )
-
-      return
-    }
-
-    updateEntryProgress(targetId, newProgress)
-  }
-
-  const filteredEntries = mediaEntries.filter((entry) => {
-    return statusFilter === 'All' || entry.status === statusFilter
-  })
+  const pageTitle = page === 'dashboard' ? 'Dashboard'
+    : page === 'entries' ? 'All Entries'
+      : page === 'media' ? 'Media' : 'Literature'
 
   return (
-    <>
-      <header className="flex items-center justify-between p-6">        
-        <h1 className="text-3xl font-bold text-purple-500">MediaVault</h1>
-        <button
-          type="button"
-          onClick={() => setIsCreateOpen(true)}
-          className="bg-purple-500 text-white px-4 py-2 rounded hover:bg-purple-600 transition-colors"
-        >
-          Create
-        </button>
-      </header>
+    <div className="mv-app">
+      <Sidebar page={page} setPage={setPage} />
+      <main className="mv-main">
+        <header className="mv-topbar">
+          <div>
+            <span className="mv-eyebrow">YOUR PERSONAL LIBRARY</span>
+            <h1>{pageTitle}</h1>
+          </div>
+          <button className="mv-button" type="button"
+            onClick={() => { setEditingEntry(null); setIsCreateOpen(true) }}>
+            + Create entry
+          </button>
+        </header>
 
-      {isCreateOpen && (
-        <section className="p-6 bg-gray-800 rounded-lg">
-          <h2>Create New Entry</h2>
-
-          <form onSubmit={handleSubmit}>
-      
-            <label htmlFor="entry-title">Title</label>
-        
-            <input
-              id="entry-title"
-              type="text"
-              value={entryTitle}
-              onChange={(event) => setEntryTitle(event.target.value)}
-              placeholder="Enter a title"
-              className="block w-full p-2 rounded bg-gray-700 text-white"
-            />
-
-            {titleError && (
-              <p className="text-red-400" role="alert">
-                {titleError}
-              </p>
-            )}
-
-            <p>You entered: {entryTitle}</p>
-
-            <label htmlFor="entry-category">Category</label>
-
-            <select
-              id="entry-category"
-              value={entryCategory}
-              onChange={(event) => {
-                const newCategory = event.target.value
-
-                setEntryCategory(newCategory)
-                setEntryType(typeOptions[newCategory][0])
-              }}
-              className="block w-full p-2 rounded bg-gray-700 text-white"
-            >
-              <option value="Media">Media</option>
-              <option value="Literature">Literature</option>
-            </select>
-
-            <p>Selected category: {entryCategory}</p>
-
-            <label htmlFor="entry-type">Type</label>
-
-            <select
-              id="entry-type"
-              value={entryType}
-              onChange={(event) => setEntryType(event.target.value)}
-              className="block w-full p-2 rounded bg-gray-700 text-white"
-            >
-              {typeOptions[entryCategory].map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
+        {page === 'dashboard' && (
+          <>
+            <section className="mv-stats-grid" aria-label="Library statistics">
+              {[
+                ['Total entries', stats.total],
+                ['Completed', stats.completed],
+                ['In progress', stats.inProgress],
+                ['Planned', stats.planned],
+                ['On hold', stats.onHold],
+                ['Dropped', stats.dropped],
+              ].map(([label, value]) => (
+                <article className="mv-stat-card" key={label}>
+                  <span>{label}</span><strong>{value}</strong>
+                </article>
               ))}
-            </select>
-            
-            <p>Selected type: {entryType}</p>
-
-            <label htmlFor="entry-status">Status</label>
-
-            <select
-              id="entry-status"
-              value={entryStatus}
-              onChange={(event) => setEntryStatus(event.target.value)}
-              className="block w-full p-2 rounded bg-gray-700 text-white"
-            >
-              {statusOptions.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-
-            <p>Selected status: {entryStatus}</p>
-
-            <div className="mt-4">
-              <label htmlFor="entry-current-progress">
-                Current Progress ({selectedProgressUnit})
-              </label>
-
-              <input
-                id="entry-current-progress"
-                type="number"
-                min="0"
-                step="1"
-                value={entryCurrentProgress}
-                onChange={(event) =>
-                  setEntryCurrentProgress(event.target.value)
-                }
-                placeholder="e.g. 5"
-                className="block w-full p-2 rounded bg-gray-700 text-white"
-              />
-            </div>
-              
-            <div className="mt-4">
-              <label htmlFor="entry-total-progress">
-                Total {selectedProgressUnit}s (optional)
-              </label>
-              
-              <input
-                id="entry-total-progress"
-                type="number"
-                min="1"
-                step="1"
-                value={entryTotalProgress}
-                onChange={(event) =>
-                  setEntryTotalProgress(event.target.value)
-                }
-                placeholder="Leave blank if unknown"
-                className="block w-full p-2 rounded bg-gray-700 text-white"
-              />
-              
-              <p className="mt-1 text-sm text-gray-400">
-                Leave the total blank if you don't know it yet.
-                You can update it later.
-              </p>
-
-            </div>
-            
-            <button
-              type="submit"
-              className="mt-4 bg-purple-500 text-white px-4 py-2 rounded"
-            >
-              Create Entry
-            </button>
-            
-            <button
-              type="button"
-              onClick={() => {
-                resetForm()
-                setIsCreateOpen(false)
-              }}
-              className="mt-4 bg-gray-700 text-white px-4 py-2 rounded hover:bg-gray-600 transition-colors"
-            >
-              Back
-            </button>
-
-          </form>
-        </section>
-      )}
-
-      <div className="flex flex-col lg:flex-row gap-6">
-
-        <Sidebar />
-
-        <main id="dashboard" className="flex-1 min-w-0 p-6 text-left">
-          <h1>Dashboard</h1>
-
-          <section id="entries" className="flex flex-col gap-4">
-              
-            <h2>Latest Entries</h2>
-
-            <label htmlFor="status-filter">Filter by Status</label>
-
-            <select
-              id="status-filter"
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className="bg-gray-700 text-white p-2 rounded"
-            >
-              <option value="All">All</option>
-
-              {statusOptions.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredEntries.slice(0, 5).map((entry) => (
-                  <MediaCard
-                    key={entry.id}
-                    title={entry.title}
-                    type={entry.type}
-                    status={entry.status}
-                    currentProgress={entry.currentProgress}
-                    totalProgress={entry.totalProgress}
-                    rating={entry.rating}
-                    progressUnit={entry.progressUnit}
-                    id={entry.id}
-                    onStatusChange={updateEntryStatus}
-                    onProgressChange={requestProgressChange}
-                    onTotalChange={updateEntryTotal}
-                    onDelete={deleteEntry}
-                    statusOptions={statusOptions}
-                  />
+            </section>
+            <section className="mv-dashboard-split">
+              <div className="mv-panel">
+                <h2>Library overview</h2>
+                <div className="mv-overview-row"><span>Media</span><strong>{stats.media}</strong></div>
+                <div className="mv-overview-row"><span>Literature</span><strong>{stats.literature}</strong></div>
+              </div>
+              <div className="mv-panel">
+                <h2>Latest entries</h2>
+                <p className="mv-muted">Your 5 most recently added titles.</p>
+              </div>
+            </section>
+            <section className="mv-section">
+              <h2>Recently added</h2>
+              <div className="mv-card-grid">
+                {sortedEntries.slice(0, 5).map((entry) => (
+                  <EntryCard key={entry.id} entry={entry} onProgress={changeProgress}
+                    onStatus={changeStatus} onTotal={changeTotal} onRating={(id, rating) =>
+                      setEntries((previous) => previous.map((item) => item.id === id ? { ...item, rating } : item))}
+                    onDelete={deleteEntry} onEdit={(item) => { setEditingEntry(item); setIsCreateOpen(true) }} />
                 ))}
               </div>
+              {entries.length === 0 && <p className="mv-empty">Your library is empty. Create your first entry.</p>}
+            </section>
+          </>
+        )}
+
+        {page !== 'dashboard' && (
+          <section className="mv-section">
+            <div className="mv-library-toolbar">
+              <div>
+                <h2>{pageTitle} library</h2>
+                <p className="mv-muted">{visibleEntries.length} matching entries</p>
+              </div>
+              <input className="mv-search" type="search" value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search titles, genres, descriptions..." />
+            </div>
+            <div className="mv-filters">
+              {page === 'entries' && (
+                <label>Category
+                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
+                    <option>All</option><option>Media</option><option>Literature</option>
+                  </select>
+                </label>
+              )}
+              <label>Type
+                <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
+                  <option>All</option>
+                  {Object.values(TYPE_OPTIONS).flat().map((type) => <option key={type}>{type}</option>)}
+                </select>
+              </label>
+              <label>Status
+                <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
+                  <option>All</option>{STATUSES.map((status) => <option key={status}>{status}</option>)}
+                </select>
+              </label>
+              <label>Rating
+                <select value={ratingFilter} onChange={(event) => setRatingFilter(event.target.value)}>
+                  <option>All</option><option>Unrated</option>
+                  {RATINGS.map((rating) => <option key={rating}>{rating}</option>)}
+                </select>
+              </label>
+              <button className="mv-button mv-button-secondary" type="button"
+                onClick={() => { setSearch(''); setCategoryFilter('All'); setTypeFilter('All'); setStatusFilter('All'); setRatingFilter('All') }}>
+                Clear filters
+              </button>
+            </div>
+            <div className="mv-card-grid">
+              {visibleEntries.map((entry) => (
+                <EntryCard key={entry.id} entry={entry} onProgress={changeProgress}
+                  onStatus={changeStatus} onTotal={changeTotal}
+                  onRating={(id, rating) => setEntries((previous) =>
+                    previous.map((item) => item.id === id ? { ...item, rating } : item))}
+                  onDelete={deleteEntry}
+                  onEdit={(item) => { setEditingEntry(item); setIsCreateOpen(true) }} />
+              ))}
+            </div>
+            {visibleEntries.length === 0 && <p className="mv-empty">No entries match these filters.</p>}
           </section>
-        </main>
-      </div>
-    </>
+        )}
+      </main>
+
+      {(isCreateOpen || editingEntry) && (
+        <EntryForm key={editingEntry?.id || 'new-entry'} initialEntry={editingEntry}
+          onSubmit={saveEntry} onBack={closeForm} />
+      )}
+    </div>
   )
 }
-          
-export default App
