@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 const TYPE_OPTIONS = {
-  Media: ['Anime', 'Movie', 'TV Show', 'Episode', 'Season', 'ONA', 'OVA', 'Other Media'],
+  Media: ['Anime', 'Movie', 'TV Show', 'TV Special', 'Episode', 'Season', 'ONA', 'OVA', 'Other Media'],
   Literature: ['Book', 'Novel', 'Poetry', 'Manga', 'Manhwa', 'Manhua', 'Other Literature'],
 }
 
 const PROGRESS_UNITS = {
   Anime: 'Episode',
   'TV Show': 'Episode',
+  'TV Special': 'Episode',
   Episode: 'Episode',
   Season: 'Episode',
   ONA: 'Episode',
@@ -87,6 +88,8 @@ function loadEntries() {
       genre: entry.genre || '',
       description: entry.description || '',
       coverImage: entry.coverImage || '',
+      startDate: entry.startDate || '',
+      finishDate: entry.finishDate || '',
       progressUnit: entry.progressUnit || PROGRESS_UNITS[entry.type] || 'Unit',
       createdAt: entry.createdAt || new Date().toISOString(),
     }))
@@ -101,6 +104,17 @@ function formatProgress(entry) {
   const unit = entry.progressUnit || 'Unit'
   if (entry.totalProgress === null) return `${current} ${unit}${current === 1 ? '' : 's'}`
   return `${current} / ${entry.totalProgress} ${unit.toLowerCase()}s`
+}
+
+function formatDate(value) {
+  if (!value) return ''
+  const date = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  })
 }
 
 function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, onEdit }) {
@@ -139,6 +153,11 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
 
         {entry.description && <p className="mv-description">{entry.description}</p>}
         {entry.genre && <p className="mv-muted">Genre: {entry.genre}</p>}
+
+        <div className="mv-date-details">
+          <p><strong>Start Date:</strong> {entry.startDate ? formatDate(entry.startDate) : 'Not set'}</p>
+          <p><strong>Finish Date:</strong> {entry.finishDate ? formatDate(entry.finishDate) : 'Not set'}</p>
+        </div>
 
         <div className="mv-progress-line">
           <strong>{formatProgress(entry)}</strong>
@@ -226,6 +245,8 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
     initialEntry?.totalProgress == null ? '' : String(initialEntry.totalProgress),
   )
   const [rating, setRating] = useState(initialEntry?.rating || '')
+    const [startDate, setStartDate] = useState(initialEntry?.startDate || '')
+    const [finishDate, setFinishDate] = useState(initialEntry?.finishDate || '')
   const [genre, setGenre] = useState(initialEntry?.genre || '')
   const [description, setDescription] = useState(initialEntry?.description || '')
   const [coverUrl, setCoverUrl] = useState(initialEntry?.coverImage || '')
@@ -280,6 +301,8 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
       totalProgress: totalValue,
       progressUnit: unit,
       rating: rating || null,
+      startDate,
+      finishDate,
       genre: genre.trim(),
       description: description.trim(),
       coverImage: coverUrl.trim(),
@@ -333,6 +356,14 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
             <label>Total {unit}s (optional)
               <input type="number" min="1" step="1" value={total}
                 onChange={(event) => setTotal(event.target.value)} placeholder="Unknown" />
+            </label>
+            <label>Start Date
+              <input type="date" value={startDate}
+                onChange={(event) => setStartDate(event.target.value)} />
+            </label>
+            <label>Finish Date
+              <input type="date" value={finishDate}
+                onChange={(event) => setFinishDate(event.target.value)} />
             </label>
           </div>
 
@@ -400,7 +431,6 @@ function Sidebar({ page, setPage, collapsed, onToggle }) {
               alt=""
               className="mv-nav-icon"
             />
-
             <span className="mv-nav-text">{label}</span>
           </button>
         ))}

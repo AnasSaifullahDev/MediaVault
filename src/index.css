@@ -77,22 +77,20 @@ button:disabled { cursor: not-allowed; opacity: .45; }
     flex-basis: 76px;
     padding: 28px 10px;
   }
-
   .mv-app.sidebar-collapsed .mv-brand-mark {
     margin: 0 auto 38px;
   }
-
-  /* Hide text, keep icons */
   .mv-app.sidebar-collapsed .mv-sidebar-label,
   .mv-app.sidebar-collapsed .mv-sidebar-footer,
   .mv-app.sidebar-collapsed .mv-nav-text {
     display: none;
   }
-
-  /* Center navigation icons */
   .mv-app.sidebar-collapsed .mv-nav-link {
     justify-content: center;
     padding: 12px 5px;
+  }
+  .mv-app.sidebar-collapsed .mv-nav-icon {
+    font-size: 21px;
   }
 }
 .mv-sidebar-label, .mv-eyebrow { color: #9d91b6; font-size: 10px; letter-spacing: .16em; font-weight: 800; }
@@ -138,6 +136,16 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .status-planned { background: #242f48; color: #b9d0ff; }
 .mv-description { color: #c5bdcf; font-size: 13px; line-height: 1.5; margin: 4px 0 8px; }
 .mv-muted { color: #92899f; font-size: 12px; margin: 5px 0 10px; }
+.mv-date-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0 10px;
+  color: #a69db5;
+  font-size: 11px;
+}
+.mv-date-details p { margin: 0; }
+.mv-date-details strong { color: #d6cde3; }
 .mv-progress-line { display: flex; justify-content: space-between; color: #ded7eb; font-size: 12px; margin: 14px 0 7px; }
 .mv-progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #332d40; }
 .mv-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8054e8, #c084fc); }
