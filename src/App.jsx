@@ -1,76 +1,94 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
-const TYPE_OPTIONS = {
-  Media: [
-    'Other Media',
-    'Anime', 
-    'Movie',
-    'TV Show',
-    'TV Special',
-    'Episode',
-    'Season',
-    'ONA',
-    'OVA',
-    'Documentary',
-    'Short Film',
-    'Web Series',
-    'Mini-Series',
-    'Reality Show',
-    'Talk Show',
-    'Game Show',
-    'Music Video',
-    'Podcast',
-    'Audio Drama',
-    'Live Performance',
-    'Stand-up Comedy',
-    'Educational Video',
-    'Video Game',
-    'Interactive Fiction',
-    'VR Experience',
-    'Advertisement',
-    'Trailer',
-    'Behind the Scenes',
-    'Concert Film',
-  ],
+const TYPE_OPTIONS = [
+  'Other',
+  'Anime',
+  'Movie',
+  'TV Show',
+  'TV Special',
+  'Episode',
+  'Season',
+  'ONA',
+  'OVA',
+  'Documentary',
+  'Short Film',
+  'Web Series',
+  'Mini-Series',
+  'Reality Show',
+  'Talk Show',
+  'Game Show',
+  'Music Video',
+  'Podcast',
+  'Audio Drama',
+  'Live Performance',
+  'Stand-up Comedy',
+  'Educational Video',
+  'Video Game',
+  'Interactive Fiction',
+  'VR Experience',
+  'Advertisement',
+  'Trailer',
+  'Behind the Scenes',
+  'Concert Film',
+  'Manga',
+  'Manhwa',
+  'Manhua',
+  'Webtoon',
+  'Light Novel',
+  'Book',
+  'Poetry',
+  'Novel',
+  'Comic',
+  'One-Shot',
+  'Short Story',
+  'Novella',
+  'Graphic Novel',
+  'Web Novel',
+  'Visual Novel',
+  'Anthology',
+  'Biography',
+  'Autobiography',
+  'Memoir',
+  'Essay',
+  'Play / Drama',
+  'Screenplay',
+  'Artbook',
+  'Encyclopedia',
+  'Journal',
+  'Textbook',
+  'Travelogue',
+  'Fable',
+  'Mythology',
+  'Folklore',
+]
 
-  Literature: [
-    'Other Literature',
-    'Manga',
-    'Manhwa',
-    'Manhua',
-    'Webtoon',
-    'Light Novel',
-    'Book',
-    'Poetry',
-    'Novel',
-    'Comic',
-    'One-Shot',
-    'Short Story',
-    'Novella',
-    'Graphic Novel',
-    'Web Novel',
-    'Visual Novel',
-    'Anthology',
-    'Biography',
-    'Autobiography',
-    'Memoir',
-    'Essay',
-    'Play / Drama',
-    'Screenplay',
-    'Artbook',
-    'Encyclopedia',
-    'Journal',
-    'Textbook',
-    'Travelogue',
-    'Fable',
-    'Mythology',
-    'Folklore',
-  ],
-}
+const GENRE_OPTIONS = [
+  'Action',
+  'Adventure',
+  'Avant Garde',
+  'Award Winning',
+  'Boys Love',
+  'Comedy',
+  'Drama',
+  'Echhi',
+  'Erotica',
+  'Fantasy',
+  'Girls Love',
+  'Gourmet',
+  'Hentai',
+  'Horror',
+  'Mystery',
+  'Romance',
+  'Sci-Fi',
+  'Slice of Life',
+  'Sports',
+  'Supernatural',
+  'Suspense',
+]
 
 const PROGRESS_UNITS = {
-  'Other Media': 'Part',
+  Other: 'Part',
   Anime: 'Episode',
   'TV Show': 'Episode',
   'TV Special': 'Episode',
@@ -99,7 +117,6 @@ const PROGRESS_UNITS = {
   Trailer: 'Part',
   'Behind the Scenes': 'Part',
   'Concert Film': 'Part',
-  'Other Literature': 'Page',
   Book: 'Page',
   Novel: 'Page',
   Poetry: 'Poem',
@@ -140,14 +157,13 @@ const starterEntries = [
   {
     id: 'sample-anime',
     title: 'Example Anime',
-    category: 'Media',
-    type: 'Other Media',
+    type: 'Other',
     status: 'In Progress',
     currentProgress: 5,
     totalProgress: 12,
     progressUnit: 'Episode',
     rating: 'Recommended',
-    genre: 'Action',
+    genre: ['Action', 'Adventure'],
     description: 'A sample entry. You can edit or delete it.',
     coverImage: '',
     createdAt: new Date().toISOString(),
@@ -155,53 +171,83 @@ const starterEntries = [
   {
     id: 'sample-manga',
     title: 'Example Manga',
-    category: 'Literature',
-    type: 'Other Literature',
+    type: 'Other',
     status: 'Planned',
     currentProgress: 0,
     totalProgress: null,
     progressUnit: 'Chapter',
     rating: null,
-    genre: 'Adventure',
+    genre: ['Adventure'],
     description: '',
     coverImage: '',
     createdAt: new Date(Date.now() - 1000).toISOString(),
   },
 ]
 
+
 function loadEntries() {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
+
     if (stored === null) return starterEntries
+
     const parsed = JSON.parse(stored)
+
     if (!Array.isArray(parsed)) return starterEntries
 
-    return parsed.filter((entry) => (
-      entry &&
-      typeof entry === 'object' &&
-      typeof entry.id === 'string' &&
-      typeof entry.title === 'string' &&
-      entry.title.trim() &&
-      Object.keys(TYPE_OPTIONS).includes(entry.category) &&
-      TYPE_OPTIONS[entry.category].includes(entry.type) &&
-      STATUSES.includes(entry.status) &&
-      (entry.currentProgress === null ||
-        (Number.isInteger(entry.currentProgress) && entry.currentProgress >= 0)) &&
-      (entry.totalProgress === null ||
-        (Number.isInteger(entry.totalProgress) && entry.totalProgress > 0)) &&
-      (entry.currentProgress === null || entry.totalProgress === null ||
-        entry.currentProgress <= entry.totalProgress)
-    )).map((entry) => ({
-      ...entry,
-      rating: RATINGS.includes(entry.rating) ? entry.rating : null,
-      genre: entry.genre || '',
-      description: entry.description || '',
-      coverImage: entry.coverImage || '',
-      startDate: entry.startDate || '',
-      finishDate: entry.finishDate || '',
-      progressUnit: entry.progressUnit || PROGRESS_UNITS[entry.type] || 'Unit',
-      createdAt: entry.createdAt || new Date().toISOString(),
-    }))
+    return parsed
+      .filter((entry) => {
+        if (
+          !entry ||
+          typeof entry !== 'object' ||
+          typeof entry.id !== 'string' ||
+          typeof entry.title !== 'string' ||
+          !entry.title.trim() ||
+          !STATUSES.includes(entry.status)
+        ) return false
+
+        const type = ['Other Media', 'Other Literature'].includes(entry.type)
+          ? 'Other'
+          : entry.type
+
+        return TYPE_OPTIONS.includes(type) &&
+          (entry.currentProgress === null ||
+            (Number.isInteger(entry.currentProgress) &&
+              entry.currentProgress >= 0)) &&
+          (entry.totalProgress === null ||
+            (Number.isInteger(entry.totalProgress) &&
+              entry.totalProgress > 0)) &&
+          (entry.currentProgress === null ||
+            entry.totalProgress === null ||
+            entry.currentProgress <= entry.totalProgress)
+      })
+      .map((entry) => {
+        const type = ['Other Media', 'Other Literature'].includes(entry.type)
+          ? 'Other'
+          : entry.type
+
+        const oldGenres = Array.isArray(entry.genre)
+          ? entry.genre
+          : entry.genre
+            ? entry.genre.split(',').map((genre) => genre.trim())
+            : []
+
+        return {
+          ...entry,
+          category: undefined,
+          type,
+          rating: RATINGS.includes(entry.rating) ? entry.rating : null,
+          genre: oldGenres.filter((genre) =>
+            GENRE_OPTIONS.includes(genre)
+          ),
+          description: entry.description || '',
+          coverImage: entry.coverImage || '',
+          startDate: entry.startDate || '',
+          finishDate: entry.finishDate || '',
+          progressUnit: entry.progressUnit || PROGRESS_UNITS[type] || 'Unit',
+          createdAt: entry.createdAt || new Date().toISOString(),
+        }
+      })
   } catch (error) {
     console.error('Could not load MediaVault entries:', error)
     return starterEntries
@@ -354,7 +400,7 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
       <div className="mv-card-content">
         <div className="mv-card-heading">
           <div>
-            <span className="mv-eyebrow">{entry.category} · {entry.type}</span>
+            <span className="mv-eyebrow">{entry.type}</span>
             <h3>{entry.title}</h3>
           </div>
           <span className={`mv-status status-${entry.status.toLowerCase().replaceAll(' ', '-')}`}>
@@ -363,7 +409,15 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
         </div>
 
         {entry.description && <p className="mv-description">{entry.description}</p>}
-        {entry.genre && <p className="mv-muted">Genre: {entry.genre}</p>}
+        {entry.genre?.length > 0 && (
+          <div className="mv-genre-list">
+            {entry.genre.map((genre) => (
+              <span key={genre} className="mv-muted">
+                {genre}
+              </span>
+            ))}
+          </div>
+        )}
 
         <div className="mv-date-details">
           <p><strong>Start Date:</strong> {entry.startDate ? formatDate(entry.startDate) : 'Not set'}</p>
@@ -446,7 +500,6 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
 
 function EntryForm({ initialEntry, onSubmit, onBack }) {
   const [title, setTitle] = useState(initialEntry?.title || '')
-  const [category, setCategory] = useState(initialEntry?.category || 'Media')
   const [type, setType] = useState(initialEntry?.type || 'Anime')
   const [status, setStatus] = useState(initialEntry?.status || 'Planned')
   const [current, setCurrent] = useState(
@@ -456,21 +509,20 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
     initialEntry?.totalProgress == null ? '' : String(initialEntry.totalProgress),
   )
   const [rating, setRating] = useState(initialEntry?.rating || '')
-    const [startDate, setStartDate] = useState(initialEntry?.startDate || '')
-    const [finishDate, setFinishDate] = useState(initialEntry?.finishDate || '')
-  const [genre, setGenre] = useState(initialEntry?.genre || '')
+  const [startDate, setStartDate] = useState(initialEntry?.startDate || '')
+  const [finishDate, setFinishDate] = useState(initialEntry?.finishDate || '')
+  const [genre, setGenre] = useState(
+    Array.isArray(initialEntry?.genre)
+      ? initialEntry.genre
+      : initialEntry?.genre
+        ? initialEntry.genre.split(',').map((item) => item.trim())
+        : []
+  )
   const [description, setDescription] = useState(initialEntry?.description || '')
   const [coverUrl, setCoverUrl] = useState(initialEntry?.coverImage || '')
   const [error, setError] = useState('')
 
   const unit = PROGRESS_UNITS[type] || 'Unit'
-
-  function changeCategory(nextCategory) {
-    setCategory(nextCategory)
-    setType(TYPE_OPTIONS[nextCategory][0])
-    setCurrent('')
-    setTotal('')
-  }
 
   function handleCoverUpload(event) {
     const file = event.target.files?.[0]
@@ -487,6 +539,14 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
     reader.onload = () => setCoverUrl(String(reader.result))
     reader.onerror = () => setError('Could not read that image.')
     reader.readAsDataURL(file)
+  }
+
+  function toggleGenre(selectedGenre) {
+    setGenre((previous) =>
+      previous.includes(selectedGenre)
+        ? previous.filter((item) => item !== selectedGenre)
+        : [...previous, selectedGenre]
+    )
   }
 
   function submit(event) {
@@ -516,14 +576,14 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
     }
 
     onSubmit({
-      title: title.trim(), category, type, status,
+      title: title.trim(), type, status,
       currentProgress: currentValue === null && totalValue !== null ? 0 : currentValue,
       totalProgress: totalValue,
       progressUnit: unit,
       rating: rating || null,
       startDate: startDateValue,
       finishDate: finishDateValue,
-      genre: genre.trim(),
+      genre: genre.filter((item) => GENRE_OPTIONS.includes(item)),
       description: description.trim(),
       coverImage: coverUrl.trim(),
     })
@@ -548,25 +608,25 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
           </label>
 
           <div className="mv-form-grid">
-            <label>Category *
-              <select value={category} onChange={(event) => changeCategory(event.target.value)}>
-                <option>Media</option><option>Literature</option>
-              </select>
-            </label>
             <label>Type *
-              <select value={type} onChange={(event) => setType(event.target.value)}>
-                {TYPE_OPTIONS[category].map((item) => <option key={item}>{item}</option>)}
+              <select
+                value={type}
+                onChange={(event) => {
+                  setType(event.target.value)
+                  setCurrent('')
+                  setTotal('')
+                }}
+              >
+                {TYPE_OPTIONS.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
               </select>
             </label>
             <label>Status *
               <select value={status} onChange={(event) => setStatus(event.target.value)}>
                 {STATUSES.map((item) => <option key={item}>{item}</option>)}
-              </select>
-            </label>
-            <label>Rating
-              <select value={rating} onChange={(event) => setRating(event.target.value)}>
-                <option value="">Unrated</option>
-                {RATINGS.map((item) => <option key={item}>{item}</option>)}
               </select>
             </label>
             <label>Current progress ({unit})
@@ -587,12 +647,28 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
                 onChange={(event) => setFinishDate(event.target.value)}
                 placeholder="e.g. 19 Nov 2026, Nov 2026, or 2026" />
             </label>
+            <label>Rating
+              <select value={rating} onChange={(event) => setRating(event.target.value)}>
+                <option value="">Unrated</option>
+                {RATINGS.map((item) => <option key={item}>{item}</option>)}
+              </select>
+            </label>
           </div>
-
-          <label>Genre
-            <input value={genre} onChange={(event) => setGenre(event.target.value)}
-              placeholder="e.g. Action, Fantasy, Romance" />
-          </label>
+          <fieldset className="mv-genre-fieldset">
+            <legend>Genre</legend>
+            <div className="mv-genre-grid">
+              {GENRE_OPTIONS.map((item) => (
+                <label key={item} className="mv-genre-option">
+                  <input
+                    type="checkbox"
+                    checked={genre.includes(item)}
+                    onChange={() => toggleGenre(item)}
+                  />
+                  <span>{item}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <label>Description
             <textarea rows="3" value={description} onChange={(event) => setDescription(event.target.value)}
               placeholder="Add a short description..." />
@@ -621,8 +697,6 @@ function Sidebar({ page, setPage, collapsed, onToggle }) {
   const links = [
     ['dashboard', '/Home Icon.png', 'Dashboard'],
     ['entries', '/Entries Icon.png', 'All Entries'],
-    ['media', '/Media Icon.png', 'Media'],
-    ['literature', '/Literature Icon.png', 'Literature'],
   ]
 
   return (
@@ -669,7 +743,6 @@ export default function App() {
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [editingEntry, setEditingEntry] = useState(null)
   const [search, setSearch] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('All')
   const [typeFilter, setTypeFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
   const [ratingFilter, setRatingFilter] = useState('All')
@@ -691,16 +764,12 @@ export default function App() {
   const visibleEntries = useMemo(() => sortedEntries.filter((entry) => {
     const matchesSearch = `${entry.title} ${entry.genre} ${entry.description}`
       .toLowerCase().includes(search.toLowerCase())
-    const matchesCategory = categoryFilter === 'All' || entry.category === categoryFilter
     const matchesType = typeFilter === 'All' || entry.type === typeFilter
     const matchesStatus = statusFilter === 'All' || entry.status === statusFilter
     const matchesRating = ratingFilter === 'All' ||
       (ratingFilter === 'Unrated' ? !entry.rating : entry.rating === ratingFilter)
-    const matchesPage = page === 'media' ? entry.category === 'Media'
-      : page === 'literature' ? entry.category === 'Literature' : true
-    return matchesSearch && matchesCategory && matchesType &&
-      matchesStatus && matchesRating && matchesPage
-  }), [sortedEntries, search, categoryFilter, typeFilter, statusFilter, ratingFilter, page])
+    return matchesSearch && matchesType && matchesStatus && matchesRating
+  }), [sortedEntries, search, typeFilter, statusFilter, ratingFilter])
 
   const stats = useMemo(() => ({
     total: entries.length,
@@ -709,8 +778,6 @@ export default function App() {
     planned: entries.filter((entry) => entry.status === 'Planned').length,
     onHold: entries.filter((entry) => entry.status === 'On Hold').length,
     dropped: entries.filter((entry) => entry.status === 'Dropped').length,
-    media: entries.filter((entry) => entry.category === 'Media').length,
-    literature: entries.filter((entry) => entry.category === 'Literature').length,
   }), [entries])
 
   function closeForm() {
@@ -849,9 +916,9 @@ export default function App() {
     setEntries((previous) => previous.filter((item) => item.id !== id))
   }
 
-  const pageTitle = page === 'dashboard' ? 'Dashboard'
-    : page === 'entries' ? 'All Entries'
-      : page === 'media' ? 'Media' : 'Literature'
+  const pageTitle = page === 'dashboard'
+    ? 'Dashboard'
+    : 'All Entries'
 
   return (
     <div className={`mv-app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -889,13 +956,6 @@ export default function App() {
                 </article>
               ))}
             </section>
-            <section className="mv-dashboard">
-              <div className="mv-panel">
-                <h2>Library overview</h2>
-                <div className="mv-overview-row"><span>Media</span><strong>{stats.media}</strong></div>
-                <div className="mv-overview-row"><span>Literature</span><strong>{stats.literature}</strong></div>
-              </div>
-            </section>
             <section className="mv-section">
               <h2>Recently added</h2>
               <div className="mv-card-grid">
@@ -923,17 +983,10 @@ export default function App() {
                 placeholder="Search titles, genres, descriptions..." />
             </div>
             <div className="mv-filters">
-              {page === 'entries' && (
-                <label>Category
-                  <select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
-                    <option>All</option><option>Media</option><option>Literature</option>
-                  </select>
-                </label>
-              )}
               <label>Type
                 <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
                   <option>All</option>
-                  {Object.values(TYPE_OPTIONS).flat().map((type) => <option key={type}>{type}</option>)}
+                  {TYPE_OPTIONS.map((type) => (<option key={type} value={type}>{type}</option>))}
                 </select>
               </label>
               <label>Status
@@ -948,7 +1001,12 @@ export default function App() {
                 </select>
               </label>
               <button className="mv-button mv-button-secondary" type="button"
-                onClick={() => { setSearch(''); setCategoryFilter('All'); setTypeFilter('All'); setStatusFilter('All'); setRatingFilter('All') }}>
+                onClick={() => {
+                  setSearch('')
+                  setTypeFilter('All')
+                  setStatusFilter('All')
+                  setRatingFilter('All')
+                }}>
                 Clear filters
               </button>
             </div>
