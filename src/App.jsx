@@ -2,11 +2,75 @@ import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 const TYPE_OPTIONS = {
-  Media: ['Anime', 'Movie', 'TV Show', 'TV Special', 'Episode', 'Season', 'ONA', 'OVA', 'Other Media'],
-  Literature: ['Book', 'Novel', 'Poetry', 'Manga', 'Manhwa', 'Manhua', 'Other Literature'],
+  Media: [
+    'Other Media',
+    'Anime', 
+    'Movie',
+    'TV Show',
+    'TV Special',
+    'Episode',
+    'Season',
+    'ONA',
+    'OVA',
+    'Documentary',
+    'Short Film',
+    'Web Series',
+    'Mini-Series',
+    'Reality Show',
+    'Talk Show',
+    'Game Show',
+    'Music Video',
+    'Podcast',
+    'Audio Drama',
+    'Live Performance',
+    'Stand-up Comedy',
+    'Educational Video',
+    'Video Game',
+    'Interactive Fiction',
+    'VR Experience',
+    'Advertisement',
+    'Trailer',
+    'Behind the Scenes',
+    'Concert Film',
+  ],
+
+  Literature: [
+    'Other Literature',
+    'Manga',
+    'Manhwa',
+    'Manhua',
+    'Webtoon',
+    'Light Novel',
+    'Book',
+    'Poetry',
+    'Novel',
+    'Comic',
+    'One-Shot',
+    'Short Story',
+    'Novella',
+    'Graphic Novel',
+    'Web Novel',
+    'Visual Novel',
+    'Anthology',
+    'Biography',
+    'Autobiography',
+    'Memoir',
+    'Essay',
+    'Play / Drama',
+    'Screenplay',
+    'Artbook',
+    'Encyclopedia',
+    'Journal',
+    'Textbook',
+    'Travelogue',
+    'Fable',
+    'Mythology',
+    'Folklore',
+  ],
 }
 
 const PROGRESS_UNITS = {
+  'Other Media': 'Part',
   Anime: 'Episode',
   'TV Show': 'Episode',
   'TV Special': 'Episode',
@@ -15,12 +79,57 @@ const PROGRESS_UNITS = {
   ONA: 'Episode',
   OVA: 'Episode',
   Movie: 'Part',
+  Documentary: 'Part',
+  'Short Film': 'Part',
+  'Web Series': 'Episode',
+  'Mini-Series': 'Episode',
+  'Reality Show': 'Episode',
+  'Talk Show': 'Episode',
+  'Game Show': 'Episode',
+  'Music Video': 'Part',
+  Podcast: 'Episode',
+  'Audio Drama': 'Episode',
+  'Live Performance': 'Part',
+  'Stand-up Comedy': 'Part',
+  'Educational Video': 'Part',
+  'Video Game': 'Progress',
+  'Interactive Fiction': 'Progress',
+  'VR Experience': 'Progress',
+  Advertisement: 'Part',
+  Trailer: 'Part',
+  'Behind the Scenes': 'Part',
+  'Concert Film': 'Part',
+  'Other Literature': 'Page',
   Book: 'Page',
   Novel: 'Page',
   Poetry: 'Poem',
   Manga: 'Chapter',
   Manhwa: 'Chapter',
   Manhua: 'Chapter',
+  Webtoon: 'Episode',
+  'Light Novel': 'Page',
+  Comic: 'Issue',
+  'One-Shot': 'Page',
+  'Short Story': 'Page',
+  Novella: 'Page',
+  'Graphic Novel': 'Page',
+  'Web Novel': 'Chapter',
+  'Visual Novel': 'Route',
+  Anthology: 'Story',
+  Biography: 'Page',
+  Autobiography: 'Page',
+  Memoir: 'Page',
+  Essay: 'Page',
+  'Play / Drama': 'Act',
+  Screenplay: 'Page',
+  Artbook: 'Page',
+  Encyclopedia: 'Entry',
+  Journal: 'Entry',
+  Textbook: 'Page',
+  Travelogue: 'Page',
+  Fable: 'Story',
+  Mythology: 'Story',
+  Folklore: 'Story',
 }
 
 const STATUSES = ['Planned', 'In Progress', 'On Hold', 'Dropped', 'Completed']
@@ -32,7 +141,7 @@ const starterEntries = [
     id: 'sample-anime',
     title: 'Example Anime',
     category: 'Media',
-    type: 'Anime',
+    type: 'Other Media',
     status: 'In Progress',
     currentProgress: 5,
     totalProgress: 12,
@@ -47,7 +156,7 @@ const starterEntries = [
     id: 'sample-manga',
     title: 'Example Manga',
     category: 'Literature',
-    type: 'Manga',
+    type: 'Other Literature',
     status: 'Planned',
     currentProgress: 0,
     totalProgress: null,
@@ -106,10 +215,112 @@ function formatProgress(entry) {
   return `${current} / ${entry.totalProgress} ${unit.toLowerCase()}s`
 }
 
+const MONTHS = {
+  jan: 1, january: 1,
+  feb: 2, february: 2,
+  mar: 3, march: 3,
+  apr: 4, april: 4,
+  may: 5,
+  jun: 6, june: 6,
+  jul: 7, july: 7,
+  aug: 8, august: 8,
+  sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10,
+  nov: 11, november: 11,
+  dec: 12, december: 12,
+}
+
+function isValidDateParts(year, month, day) {
+  if (year < 1 || year > 9999 || month < 1 || month > 12) return false
+  const daysInMonth = new Date(year, month, 0).getDate()
+  return day >= 1 && day <= daysInMonth
+}
+
+// Returns YYYY-MM-DD, YYYY-MM, YYYY, or null when the input is invalid.
+function parseDateInput(value) {
+  const input = value.trim()
+  if (!input) return ''
+
+  let match = input.match(/^(\d{4})$/)
+  if (match) return Number(input) >= 1 ? input : null
+
+  match = input.match(/^(\d{4})-(\d{1,2})$/)
+  if (match) {
+    const year = Number(match[1])
+    const month = Number(match[2])
+    return year >= 1 && month >= 1 && month <= 12
+      ? `${match[1]}-${String(month).padStart(2, '0')}`
+      : null
+  }
+
+  match = input.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
+  if (match) {
+    const [, yearText, monthText, dayText] = match
+    const year = Number(yearText)
+    const month = Number(monthText)
+    const day = Number(dayText)
+    return isValidDateParts(year, month, day)
+      ? `${yearText}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      : null
+  }
+
+  // Pakistan-friendly numeric format: DD/MM/YYYY or DD-MM-YYYY.
+  match = input.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/)
+  if (match) {
+    const day = Number(match[1])
+    const month = Number(match[2])
+    const year = Number(match[3])
+    return isValidDateParts(year, month, day)
+      ? `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      : null
+  }
+
+  // Month and year, e.g. "Nov 2026" or "November 2026".
+  match = input.match(/^([a-z]+)[,\s]+(\d{4})$/i)
+  if (match && MONTHS[match[1].toLowerCase()]) {
+    const month = MONTHS[match[1].toLowerCase()]
+    return `${match[2]}-${String(month).padStart(2, '0')}`
+  }
+
+  // Day, month name and year, e.g. "19 Nov 2026".
+  match = input.match(/^(\d{1,2})\s+([a-z]+)[,\s]+(\d{4})$/i)
+  if (match && MONTHS[match[2].toLowerCase()]) {
+    const day = Number(match[1])
+    const month = MONTHS[match[2].toLowerCase()]
+    const year = Number(match[3])
+    return isValidDateParts(year, month, day)
+      ? `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      : null
+  }
+
+  // Month name, day and year, e.g. "Nov 19, 2026".
+  match = input.match(/^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/i)
+  if (match && MONTHS[match[1].toLowerCase()]) {
+    const month = MONTHS[match[1].toLowerCase()]
+    const day = Number(match[2])
+    const year = Number(match[3])
+    return isValidDateParts(year, month, day)
+      ? `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+      : null
+  }
+
+  return null
+}
+
 function formatDate(value) {
   if (!value) return ''
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return value
+  const normalized = parseDateInput(value)
+  if (normalized === null) return value
+
+  if (/^\d{4}$/.test(normalized)) return normalized
+
+  const [year, month, day] = normalized.split('-').map(Number)
+  const date = new Date(year, month - 1, day || 1)
+
+  if (!day) {
+    return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  }
+
   return date.toLocaleDateString(undefined, {
     day: 'numeric',
     month: 'short',
@@ -295,14 +506,23 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
       return setError('Current progress cannot exceed total progress.')
     }
 
+    const startDateValue = parseDateInput(startDate)
+    const finishDateValue = parseDateInput(finishDate)
+    if (startDateValue === null) {
+      return setError('Enter a valid Start Date, e.g. 19 Nov 2026, Nov 2026, or 2026.')
+    }
+    if (finishDateValue === null) {
+      return setError('Enter a valid Finish Date, e.g. 19 Nov 2026, Nov 2026, or 2026.')
+    }
+
     onSubmit({
       title: title.trim(), category, type, status,
       currentProgress: currentValue === null && totalValue !== null ? 0 : currentValue,
       totalProgress: totalValue,
       progressUnit: unit,
       rating: rating || null,
-      startDate,
-      finishDate,
+      startDate: startDateValue,
+      finishDate: finishDateValue,
       genre: genre.trim(),
       description: description.trim(),
       coverImage: coverUrl.trim(),
@@ -358,12 +578,14 @@ function EntryForm({ initialEntry, onSubmit, onBack }) {
                 onChange={(event) => setTotal(event.target.value)} placeholder="Unknown" />
             </label>
             <label>Start Date
-              <input type="date" value={startDate}
-                onChange={(event) => setStartDate(event.target.value)} />
+              <input type="text" value={startDate}
+                onChange={(event) => setStartDate(event.target.value)}
+                placeholder="e.g. 19 Nov 2026, Nov 2026, or 2026" />
             </label>
             <label>Finish Date
-              <input type="date" value={finishDate}
-                onChange={(event) => setFinishDate(event.target.value)} />
+              <input type="text" value={finishDate}
+                onChange={(event) => setFinishDate(event.target.value)}
+                placeholder="e.g. 19 Nov 2026, Nov 2026, or 2026" />
             </label>
           </div>
 
