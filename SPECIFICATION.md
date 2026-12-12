@@ -7,7 +7,7 @@ MediaVault is a web application designed to help users track the shows they watc
 ## 2. Core Features
 
 1. **Progress Tracking:** Users can track their progress through media and Literature using suitable units, such as episodes watched or chapters read.
-2. **Rating System:** Users can rate entries using four categories: Masterpiece, Recommended, TimePass, and Not Worth the Hype.
+2. **Rating System:** Users can rate entries using four categories: Masterpiece, Recommended, TimePass, and Not For Me.
 3. **Status Management:** Users can mark entries as Planned(Media: Planned to Watch/ Literature: Planned to Read), In Progress (Media: Currently Watching/ Literature: Currently Reading), Completed, On Hold or Dropped.
 ## 3. Supported Content
 

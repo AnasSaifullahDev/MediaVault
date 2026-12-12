@@ -150,7 +150,7 @@ const PROGRESS_UNITS = {
 }
 
 const STATUSES = ['Planned', 'In Progress', 'On Hold', 'Dropped', 'Completed']
-const RATINGS = ['Masterpiece', 'Recommended', 'TimePass', 'Not Worth the Hype']
+const RATINGS = ['Masterpiece', 'Recommended', 'TimePass', 'Not For Me']
 const STORAGE_KEY = 'mediaEntries'
 
 const starterEntries = [
