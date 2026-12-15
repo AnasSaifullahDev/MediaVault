@@ -7,16 +7,13 @@ MediaVault is a web application designed to help users track the shows they watc
 ## 2. Core Features
 
 1. **Progress Tracking:** Users can track their progress through media and Literature using suitable units, such as episodes watched or chapters read.
-2. **Rating System:** Users can rate entries using four categories: Masterpiece, Recommended, TimePass, and Not For Me.
-3. **Status Management:** Users can mark entries as Planned(Media: Planned to Watch/ Literature: Planned to Read), In Progress (Media: Currently Watching/ Literature: Currently Reading), Completed, On Hold or Dropped.
+2. **Rating System:** Users can rate entries using four ratings: Masterpiece, Recommended, TimePass, and Not For Me.
+3. **Status Management:** Users can mark entries as Planned, In Progress, Completed, On Hold or Dropped.
 ## 3. Supported Content
 
-MediaVault supports different types of shows and literature.
+MediaVault supports many types of shows and literature, such as movies, TV shows, anime, ONA, OVA, books, novels, poetry, manga, manhwa and manhua.
 
-- **Media:** Movies, TV shows, anime, episodes, seasons, ONA, OVA, and other show-related content.
-- **Literature:** Books, novels, poetry, manga, manhwa, manhua, and other forms of literature.
-
-The application should allow users to organize their entries by category and type.
+There are no separate categories. Every entry has one Type, chosen from a single list of all supported types. The application should allow users to organize their entries by type.
 
 ## 4. Dashboard and Library
 
@@ -24,7 +21,7 @@ The application should allow users to organize their entries by category and typ
 The dashboard displays summary statistics, the 3–5 latest entries, and a Create button in the top-right corner.
 
 ### All Entries Library
-The All section displays all Media and Literature entries, sorted by the newest entries first. Users can filter entries individually by category, type, and status, including viewing entries with a specific status.
+The All Entries section displays all entries, sorted by the newest entries first. Users can search entries and filter them by type, status and rating.
 
 ## 5. Create Entry
 
@@ -40,9 +37,8 @@ The modal must not close accidentally when the user clicks outside it or presses
 ### Required Fields
 
 - **Title:** The name of the media or literature entry.
-- **Category:** The entry category, either Media or Literature.
-- **Type:** The specific kind of content, depending on the selected category.
-- **Status:** The current state of the entry, such as Planned(Media: Planned to Watch/ Literature: Planned to Read), In Progress (Media: Currently Watching/ Literature: Currently Reading), Completed, On Hold or Dropped.
+- **Type:** The specific kind of content, such as Anime, Movie, Book or Manhwa.
+- **Status:** The current state of the entry: Planned, In Progress, Completed, On Hold or Dropped.
 
 ### Optional Fields
 
@@ -60,10 +56,12 @@ The modal must not close accidentally when the user clicks outside it or presses
 
 ### Progress Units
 
-The progress unit depends on the content type.
+The progress unit depends on the entry's type.
 
-- **Media:** Episodic shows use episodes watched. Other media types should use a suitable unit for tracking their progress.
-- **Literature:** Manga, manhwa, manhua, and other chapter-based content use chapters read. Other literature types should use a suitable unit for tracking their progress.
+- Episodic shows (anime, TV shows, web series and similar) use episodes.
+- Manga, manhwa, manhua and other chapter-based content use chapters.
+- Every other type uses a suitable unit for tracking its progress, such as pages for books.
+- Changing an entry's Type while editing keeps its current and total progress; only the unit changes to match the new type.
 
 ### Displaying Progress
 
