@@ -1,0 +1,27 @@
+/* Columns are added or removed automatically as the space changes. */
+.pin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-auto-rows: 8px;
+  grid-auto-flow: row dense; /* each pin goes into the highest free spot */
+  column-gap: 16px;
+  align-items: start;
+}
+.pin { min-width: 0; }
+.pin-cover { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #f4f0fa; }
+.pin-cover img { display: block; width: 100%; height: auto; }
+.pin-cover img.pin-empty { aspect-ratio: 2 / 3; object-fit: contain; }
+.pin-cover:hover img { filter: brightness(.85); }
+.pin-cover:focus-visible { outline: 3px solid #9b76f7; outline-offset: 2px; }
+.pin-badge { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
+.pin-caption { padding: 7px 4px 0; }
+.pin-caption h3 { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.pin-caption small { opacity: .65; font-size: 11px; }
+
+.pin-dialog { width: min(600px, calc(100% - 24px)); max-height: calc(100vh - 32px); padding: 0; border: 0; border-radius: 16px; background: transparent; color: inherit; }
+.pin-dialog::backdrop { background: #05040abf; }
+.pin-close { display: block; margin: 0 0 8px auto; }
+
+@media (max-width: 600px) {
+  .pin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
+}

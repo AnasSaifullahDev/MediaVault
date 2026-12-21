@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import PinGrid from './PinGrid.jsx'
 
 const TYPE_OPTIONS = [
   'Anime',
@@ -2290,6 +2291,14 @@ export default function App() {
     setEntries((previous) => previous.filter((item) => item.id !== id))
   }
 
+  const renderCard = (entry, onEdit) => (
+    <EntryCard entry={entry} onProgress={changeProgress}
+      onStatus={changeStatus} onTotal={changeTotal}
+      onRating={(id, rating) => setEntries((previous) =>
+        previous.map((item) => item.id === id ? { ...item, rating } : item))}
+      onDelete={deleteEntry} onEdit={onEdit} />
+  )
+
   const pageTitle = page === 'dashboard'
     ? 'Dashboard'
     : 'All Entries'
@@ -2347,15 +2356,7 @@ export default function App() {
             {entries.length > 0 && <ThisMonth entries={entries} />}
             <section className="mv-section">
               <h2>Recently added</h2>
-              <div className="mv-card-grid">
-                {/* An even count (up to 6) so the 2-per-row grid never ends with a lone card. */}
-                {sortedEntries.slice(0, Math.min(6, sortedEntries.length) - (Math.min(6, sortedEntries.length) > 1 && Math.min(6, sortedEntries.length) % 2 ? 1 : 0)).map((entry) => (
-                  <EntryCard key={entry.id} entry={entry} onProgress={changeProgress}
-                    onStatus={changeStatus} onTotal={changeTotal} onRating={(id, rating) =>
-                      setEntries((previous) => previous.map((item) => item.id === id ? { ...item, rating } : item))}
-                    onDelete={deleteEntry} onEdit={openForm} />
-                ))}
-              </div>
+              <PinGrid entries={sortedEntries.slice(0, 5)} renderCard={renderCard} onEdit={openForm} />
               {entries.length === 0 && <p className="mv-empty">Your library is empty. Create your first entry.</p>}
             </section>
             {entries.length > 0 && <DashboardCharts entries={entries} />}
@@ -2453,16 +2454,7 @@ export default function App() {
                   onProgress={changeProgress} onEdit={openForm} onDelete={deleteEntry} />
               )
             ) : (
-              <div className="mv-card-grid">
-                {visibleEntries.map((entry) => (
-                  <EntryCard key={entry.id} entry={entry} onProgress={changeProgress}
-                    onStatus={changeStatus} onTotal={changeTotal}
-                    onRating={(id, rating) => setEntries((previous) =>
-                      previous.map((item) => item.id === id ? { ...item, rating } : item))}
-                    onDelete={deleteEntry}
-                    onEdit={openForm} />
-                ))}
-              </div>
+            <PinGrid entries={visibleEntries} renderCard={renderCard} onEdit={openForm} />
             )}
             {visibleEntries.length === 0 && <p className="mv-empty">No entries match these filters.</p>}
           </section>

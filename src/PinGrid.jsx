@@ -1,0 +1,92 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import './pin.css'
+
+const ROW = 8 // must match grid-auto-rows in pin.css
+const GAP = 16 // vertical space between pins
+
+function Pin({ entry, onOpen }) {
+  const ref = useRef(null)
+  const [span, setSpan] = useState(40)
+  const [failed, setFailed] = useState(false)
+
+  // Measure the pin, then tell the grid how many small rows it needs.
+  // Runs again when the image loads or the column width changes.
+  useLayoutEffect(() => {
+    const node = ref.current
+    const observer = new ResizeObserver(() => {
+      setSpan(Math.ceil((node.offsetHeight + GAP) / ROW))
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const hasCover = entry.coverImage && !failed
+  const current = entry.currentProgress ?? 0
+  const progress = entry.totalProgress ? `${current}/${entry.totalProgress}` : current
+
+  return (
+    <article className="pin" style={{ gridRowEnd: `span ${span}` }}>
+      <div ref={ref}>
+        <button type="button" className="pin-cover"
+          aria-label={`Open ${entry.title}`} onClick={(e) => onOpen(e.currentTarget)}>
+          <img
+            className={hasCover ? '' : 'pin-empty'}
+            src={hasCover ? entry.coverImage : '/media-vault-icon.svg'}
+            alt=""
+            onError={() => setFailed(true)}
+          />
+          <span className="pin-badge">{progress}</span>
+        </button>
+        <div className="pin-caption">
+          <h3>{entry.title}</h3>
+          <small>{entry.type}, {entry.status}</small>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function PinDialog({ children, onClose }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  return (
+    <dialog ref={ref} className="pin-dialog" aria-label="Entry details"
+      onCancel={(e) => { e.preventDefault(); onClose() }}
+      onClose={(e) => { if (!e.currentTarget.open) onClose() }}>
+      <button type="button" className="mv-close pin-close" aria-label="Close" onClick={onClose}>×</button>
+      {children}
+    </dialog>
+  )
+}
+
+export default function PinGrid({ entries, renderCard, onEdit }) {
+  const [open, setOpen] = useState(null) // { id, opener }
+  const entry = open && entries.find((item) => item.id === open.id)
+
+  // Close the details first, then open the edit form.
+  function edit(_, item) {
+    setOpen(null)
+    onEdit(open.opener, item)
+  }
+
+  return (
+    <>
+      <div className="pin-grid">
+        {entries.map((item) => (
+          <Pin key={`${item.id}-${item.coverImage}`} entry={item}
+            onOpen={(opener) => setOpen({ id: item.id, opener })} />
+        ))}
+      </div>
+      {entry && (
+        <PinDialog onClose={() => setOpen(null)}>
+          {renderCard(entry, edit)}
+        </PinDialog>
+      )}
+    </>
+  )
+}
