@@ -11,7 +11,7 @@ MediaVault is a web application designed to help users track the shows they watc
 3. **Status Management:** Users can mark entries as Planned, In Progress, Completed, On Hold or Dropped.
 ## 3. Supported Content
 
-MediaVault supports many types of shows and literature, such as movies, TV shows, anime, ONA, OVA, books, novels, poetry, manga, manhwa and manhua.
+MediaVault supports many types of shows and literature, such as movies, TV shows, anime, ONA, OVA, manga, manhwa and manhua.
 
 There are no separate categories. Every entry has one Type, chosen from a single list of all supported types. The application should allow users to organize their entries by type.
 

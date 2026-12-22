@@ -4,7 +4,7 @@ import './pin.css'
 const ROW = 8 // must match grid-auto-rows in pin.css
 const GAP = 16 // vertical space between pins
 
-function Pin({ entry, onOpen }) {
+function Pin({ entry, onOpen, onProgress }) {
   const ref = useRef(null)
   const [span, setSpan] = useState(40)
   const [failed, setFailed] = useState(false)
@@ -40,6 +40,11 @@ function Pin({ entry, onOpen }) {
         <div className="pin-caption">
           <h3>{entry.title}</h3>
           <small>{entry.type}, {entry.status}</small>
+          {onProgress && entry.status === 'In Progress' && (
+            <button type="button" className="pin-increment" aria-label={`Add one to ${entry.title}`}
+              disabled={entry.totalProgress !== null && current >= entry.totalProgress}
+              onClick={() => onProgress(entry.id, current + 1)}>+1 progress</button>
+          )}
         </div>
       </div>
     </article>
@@ -64,7 +69,7 @@ function PinDialog({ children, onClose }) {
   )
 }
 
-export default function PinGrid({ entries, renderCard, onEdit }) {
+export default function PinGrid({ entries, renderCard, onEdit, onProgress }) {
   const [open, setOpen] = useState(null) // { id, opener }
   const entry = open && entries.find((item) => item.id === open.id)
 
@@ -78,7 +83,7 @@ export default function PinGrid({ entries, renderCard, onEdit }) {
     <>
       <div className="pin-grid">
         {entries.map((item) => (
-          <Pin key={`${item.id}-${item.coverImage}`} entry={item}
+          <Pin key={`${item.id}-${item.coverImage}`} entry={item} onProgress={onProgress}
             onOpen={(opener) => setOpen({ id: item.id, opener })} />
         ))}
       </div>
