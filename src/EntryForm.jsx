@@ -1,25 +1,46 @@
-import { DEFAULT_GENRE_PILLS, DEFAULT_THEME_PILLS, GAUGE_SEGMENTS } from './model.js'
+import { DEFAULT_GENRE_PILLS, GAUGE_SEGMENTS } from './model.js'
 import { CoverImage } from './EntryCard.jsx'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { TYPE_OPTIONS, GENRE_OPTIONS, THEME_OPTIONS, PROGRESS_UNITS, STATUSES, pluralUnit, parseDateInput, isFinishBeforeStart } from './model.js'
+import { TYPE_OPTIONS, GENRE_OPTIONS, PROGRESS_UNITS, STATUSES, pluralUnit, parseDateInput, isFinishBeforeStart } from './model.js'
 import { MAX_SAVED_COVER_CHARS, compressCover, lookupSourceFor, LOOKUP_SOURCE_NAMES, searchLookup } from './lookup.js'
-const PILL_SUGGESTIONS = 5
 const PILL_SEARCH_LIMIT = 12
 
-// Search-and-pick pills for Genre / Theme. Picked names show as removable pills,
+// Search-and-pick pills for Genre. Picked names show as removable pills,
 // a few popular ones are offered by default, the rest appear when you search.
-function PillPicker({ label, options, selected, popular, onToggle, variant }) {
+function PillPicker({ label, options, selected, popular, onToggle }) {
   const [query, setQuery] = useState('')
+  const [expanded, setExpanded] = useState(false)
+  const [visibleCount, setVisibleCount] = useState(10)
+  const measureRef = useRef(null)
   const inputId = useId()
   const listId = useId()
   const search = query.trim().toLowerCase()
   const available = options.filter((name) => !selected.includes(name))
-  const suggestions = search
-    ? available
-      .filter((name) => name.toLowerCase().includes(search))
+  const matches = search
+    ? available.filter((name) => name.toLowerCase().includes(search))
       .sort((a, b) => Number(!a.toLowerCase().startsWith(search)) - Number(!b.toLowerCase().startsWith(search)))
-      .slice(0, PILL_SEARCH_LIMIT)
-    : popular.filter((name) => !selected.includes(name)).slice(0, PILL_SUGGESTIONS)
+    : [...new Set([...popular, ...available])].filter((name) => available.includes(name))
+  const suggestions = search ? matches.slice(0, PILL_SEARCH_LIMIT)
+    : expanded ? matches : matches.slice(0, visibleCount)
+
+  useLayoutEffect(() => {
+    const container = measureRef.current
+    if (!container) return undefined
+    function measure() {
+      const pills = [...container.children]
+      if (!pills.length || !container.clientWidth) return
+      const firstTop = pills[0].offsetTop
+      const firstRow = pills.filter((pill) => pill.offsetTop === firstTop)
+      const secondTop = pills[firstRow.length]?.offsetTop
+      const count = secondTop == null ? pills.length
+        : pills.filter((pill) => pill.offsetTop <= secondTop).length
+      setVisibleCount(count)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    return () => observer.disconnect()
+  })
 
   function add(name) {
     onToggle(name)
@@ -27,7 +48,7 @@ function PillPicker({ label, options, selected, popular, onToggle, variant }) {
   }
 
   return (
-    <fieldset className={`mv-pill-picker mv-pill-picker-${variant}`}>
+    <fieldset className="mv-pill-picker">
       <legend>{label}</legend>
       {selected.length > 0 && (
         <div className="mv-pill-selected">
@@ -51,8 +72,19 @@ function PillPicker({ label, options, selected, popular, onToggle, variant }) {
             onToggle(selected[selected.length - 1])
           }
         }} />
+      <div className="mv-pill-heading">
+        <span className="mv-pill-hint">{search ? 'Matches' : 'Genres'}</span>
+        {!search && matches.length > visibleCount && (
+          <button type="button" className="mv-pill mv-pill-more" aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}>{expanded ? 'See less' : 'See more'}</button>
+        )}
+      </div>
+      <div className="mv-pill-measure" ref={measureRef} aria-hidden="true">
+        {!search && matches.map((name) => (
+          <span key={name} className="mv-pill mv-pill-add"><span>+</span>{name}</span>
+        ))}
+      </div>
       <div id={listId} className="mv-pill-suggestions">
-        <span className="mv-pill-hint">{search ? 'Matches' : 'Popular'}</span>
         {suggestions.map((name) => (
           <button key={name} type="button" className="mv-pill mv-pill-add" onClick={() => add(name)}
             aria-label={`Add ${name}`}>
@@ -110,9 +142,6 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
         : []
   )
   const [coverFileName, setCoverFileName] = useState('')
-  const [themes, setThemes] = useState(
-    Array.isArray(initialEntry?.themes) ? initialEntry.themes : [],
-  )
   const [description, setDescription] = useState(initialEntry?.description || '')
   const [coverUrl, setCoverUrl] = useState(initialEntry?.coverImage || '')
   const [error, setError] = useState('')
@@ -190,7 +219,6 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
     const fill = (data) => {
       if (data.total && !userOwns('total')) setTotal(String(data.total))
       if (data.genres?.length && !userOwns('genre')) setGenre((previous) => [...new Set([...previous, ...data.genres])])
-      if (data.themes?.length && !userOwns('themes')) setThemes((previous) => [...new Set([...previous, ...data.themes])])
       if (data.description && descriptionWasEmpty && !userOwns('description')) setDescription(data.description)
     }
     if (item.title) setTitle(item.title)
@@ -254,7 +282,6 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
       startDate: startDateValue,
       finishDate: finishDateValue,
       genre: genre.filter((item) => GENRE_OPTIONS.includes(item)),
-      themes: themes.filter((item) => THEME_OPTIONS.includes(item)),
       description: description.trim(),
       coverImage: coverUrl.trim(),
     })
@@ -393,17 +420,8 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
               placeholder="Add a short description..." />
           </label>
 
-          <PillPicker label="Genre" variant="genre" options={GENRE_OPTIONS} selected={genre}
+          <PillPicker label="Genre" options={GENRE_OPTIONS} selected={genre}
             popular={popular?.genre || DEFAULT_GENRE_PILLS} onToggle={toggleGenre} />
-          <PillPicker label="Theme" variant="theme" options={THEME_OPTIONS} selected={themes}
-            popular={popular?.themes || DEFAULT_THEME_PILLS}
-            onToggle={(item) => {
-              markEdited('themes')
-              setThemes((previous) => (previous.includes(item)
-                ? previous.filter((theme) => theme !== item)
-                : [...previous, item]))
-            }} />
-
           {error && <p className="mv-error" role="alert">{error}</p>}
           <div className="mv-form-actions">
             <button className="mv-button mv-button-secondary" type="button" onClick={onBack}>Back</button>

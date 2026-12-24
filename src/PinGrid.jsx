@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { formatProgress } from './model.js'
+import { formatProgress, GAUGE_SEGMENTS } from './model.js'
 import './pin.css'
 
 const ROW = 8 // must match grid-auto-rows in pin.css
@@ -24,6 +24,7 @@ function Pin({ entry, onOpen, onProgress }) {
   const hasCover = entry.coverImage && !failed
   const current = entry.currentProgress ?? 0
   const progress = formatProgress(entry)
+  const ratingColor = GAUGE_SEGMENTS.find((segment) => segment.rating === entry.rating)?.color
 
   return (
     <article className="pin" style={{ gridRowEnd: `span ${span}` }}>
@@ -36,7 +37,14 @@ function Pin({ entry, onOpen, onProgress }) {
             alt=""
             onError={() => setFailed(true)}
           />
-          <span className="pin-badge">{progress}</span>
+          <span className="pin-badges">
+            <span className="pin-badge">{progress}</span>
+            {ratingColor && (
+              <span className="mv-status mv-rating-badge" style={{ '--rating-color': ratingColor }}>
+                {entry.rating}
+              </span>
+            )}
+          </span>
         </button>
         <div className="pin-caption">
           <h3>{entry.title}</h3>

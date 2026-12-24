@@ -16,7 +16,7 @@ const TYPE_OPTIONS = [
   'Mythology', 'Folklore', 'Web Novel',
 ]
 
-const GENRE_OPTIONS = [
+const BASE_GENRES = [
   'Action',
   'Adventure',
   'Avant Garde',
@@ -40,7 +40,7 @@ const GENRE_OPTIONS = [
   'Suspense',
 ]
 
-const THEME_OPTIONS = [
+const ADDITIONAL_GENRES = [
   'Adult Cast',
   'Anthropomorphic',
   'CGDCT',
@@ -94,6 +94,8 @@ const THEME_OPTIONS = [
   'Visual Arts',
   'Workplace',
 ]
+
+const GENRE_OPTIONS = [...BASE_GENRES, ...ADDITIONAL_GENRES].sort((a, b) => a.localeCompare(b))
 
 const PROGRESS_UNITS = {
   ...Object.fromEntries(['Book', 'Novel', 'Novella', 'Short Story', 'Graphic Novel', 'Comic', 'Poetry', 'Anthology', 'Biography', 'Autobiography', 'Memoir', 'Essay', 'Play / Drama', 'Screenplay', 'Artbook', 'Encyclopedia', 'Textbook', 'Travelogue', 'Fable', 'Mythology', 'Folklore', 'Web Novel'].map((type) => [type, 'Page'])),
@@ -207,7 +209,7 @@ function normalizeEntries(parsed, rejected = []) {
       // Older saves may still carry a `category` field. Categories are no
       // longer part of MediaVault, so it is dropped when loading.
       // eslint-disable-next-line no-unused-vars
-      .map(({ category, ...entry }) => {
+      .map(({ category, themes, ...entry }) => {
         const type = ['Other Media', 'Other Literature'].includes(entry.type)
           ? 'Other'
           : entry.type
@@ -223,12 +225,8 @@ function normalizeEntries(parsed, rejected = []) {
           ...entry,
           type,
           rating: RATINGS.includes(entry.rating) ? entry.rating : null,
-          genre: oldGenres.filter((genre) =>
-            GENRE_OPTIONS.includes(genre)
-          ),
-          themes: Array.isArray(entry.themes)
-            ? entry.themes.filter((theme) => THEME_OPTIONS.includes(theme))
-            : [],
+          genre: [...new Set([...oldGenres, ...(Array.isArray(themes) ? themes : [])])]
+            .filter((genre) => GENRE_OPTIONS.includes(genre)),
           description: typeof entry.description === 'string' ? entry.description : '',
           coverImage: typeof entry.coverImage === 'string' ? entry.coverImage : '',
           startDate: typeof entry.startDate === 'string' ? entry.startDate : '',
@@ -452,10 +450,9 @@ function countBy(entries, getValues) {
 }
 
 
-export { TYPE_OPTIONS, GENRE_OPTIONS, THEME_OPTIONS, PROGRESS_UNITS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, starterEntries, loadLibrary, normalizeEntries, pluralUnit, formatProgress, MONTHS, isValidDateParts, parseDateInput, formatDate, normalizeActivity, todayISO, isFinishBeforeStart, stampChanges, countBy }
+export { TYPE_OPTIONS, GENRE_OPTIONS, PROGRESS_UNITS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, starterEntries, loadLibrary, normalizeEntries, pluralUnit, formatProgress, MONTHS, isValidDateParts, parseDateInput, formatDate, normalizeActivity, todayISO, isFinishBeforeStart, stampChanges, countBy }
 
-const DEFAULT_GENRE_PILLS = ['Action', 'Romance', 'Comedy', 'Fantasy', 'Drama']
-const DEFAULT_THEME_PILLS = ['School', 'Isekai', 'Martial Arts', 'Psychological', 'Reincarnation']
+const DEFAULT_GENRE_PILLS = ['Action', 'Romance', 'Comedy', 'Fantasy', 'Drama', 'Adventure', 'Mystery', 'Sci-Fi', 'School', 'Isekai']
 // The most used names in the library first, then the fixed defaults.
 function popularNames(entries, field, defaults, allowed) {
   const counts = countBy(entries, (entry) => (Array.isArray(entry[field]) ? entry[field] : []))
@@ -470,7 +467,7 @@ const GAUGE_SEGMENTS = [
   { rating: 'Masterpiece', color: '#7cbd5e' },
 ]
 
-export { DEFAULT_GENRE_PILLS, DEFAULT_THEME_PILLS, popularNames, GAUGE_SEGMENTS }
+export { DEFAULT_GENRE_PILLS, popularNames, GAUGE_SEGMENTS }
 
 // Decide how a progress edit should be applied before showing any dialogs.
 function planProgressChange(entry, next) {

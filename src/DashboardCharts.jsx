@@ -36,7 +36,7 @@ function buildSlices(counts, fixedOrder, extraGray, colorFor) {
   return slices
 }
 
-function PieChart({ title, slices, emptyText, note }) {
+function PieChart({ title, slices, emptyText, note, wide = false }) {
   const [active, setActive] = useState(null)
   const total = slices.reduce((sum, slice) => sum + slice.count, 0)
   const percent = (count) => Math.round((count / total) * 100)
@@ -47,7 +47,7 @@ function PieChart({ title, slices, emptyText, note }) {
   }, [])
 
   return (
-    <section className="mv-chart">
+    <section className={wide ? 'mv-chart mv-chart-wide' : 'mv-chart'}>
       <h2>{title}</h2>
       {total === 0 ? (
         <p className="mv-empty">{emptyText}</p>
@@ -240,11 +240,9 @@ function RatingGauge({ counts, unrated, vibeTags }) {
             <p className="mv-vibe-title">VIBE TAGS</p>
             <div className="mv-vibe-tags">
               {vibeTags.map((tag) => (
-                <span key={`${tag.kind}-${tag.name}`} className={`mv-vibe-tag mv-vibe-${tag.kind}`}
-                  title={tag.kind === 'theme' ? 'Theme' : 'Genre'}>{tag.name} <b>{tag.percent}%</b></span>
+                <span key={tag.name} className="mv-vibe-tag">{tag.name} <b>{tag.percent}%</b></span>
               ))}
             </div>
-            <p className="mv-vibe-legend">Light tags are genres, dark tags are themes.</p>
           </div>
         )}
         </div>
@@ -277,24 +275,16 @@ function DashboardCharts({ entries }) {
       ratingCounts,
       unrated,
       vibeTags: (() => {
-        // 5 tags in total: the top 3 genres + top 2 themes among rated entries,
-        // as % of rated entries. If one side has fewer, the other fills the gap.
+        // Top five genres among rated entries, as a percentage of rated entries.
         const ratedEntries = entries.filter((entry) => entry.rating)
         if (ratedEntries.length === 0) return []
-        const top = (field, kind) => [...countBy(ratedEntries, (entry) => (Array.isArray(entry[field]) ? entry[field] : []))]
+        return [...countBy(ratedEntries, (entry) => Array.isArray(entry.genre) ? entry.genre : [])]
           .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([name, count]) => ({ name, kind, count, percent: Math.round((count / ratedEntries.length) * 100) }))
-        const genres = top('genre', 'genre')
-        const themes = top('themes', 'theme')
-        const themeCount = Math.min(themes.length, Math.max(2, 5 - genres.length))
-        const genreCount = Math.min(genres.length, 5 - themeCount)
-        return [...genres.slice(0, genreCount), ...themes.slice(0, Math.min(themes.length, 5 - genreCount))]
-          .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+          .slice(0, 5)
+          .map(([name, count]) => ({ name, percent: Math.round((count / ratedEntries.length) * 100) }))
       })(),
       genre: buildSlices(genreCounts),
       untagged,
-      theme: buildSlices(countBy(entries, (entry) => (Array.isArray(entry.themes) ? entry.themes : []))),
-      noTheme: entries.filter((entry) => !Array.isArray(entry.themes) || entry.themes.length === 0).length,
     }
   }, [entries])
 
@@ -302,15 +292,10 @@ function DashboardCharts({ entries }) {
     <div className="mv-section mv-chart-grid">
       <PieChart title="Types" slices={charts.type} emptyText="No entries yet." />
       <PieChart title="Status" slices={charts.status} emptyText="No entries yet." />
-      <PieChart title="Genres" slices={charts.genre}
+      <PieChart title="Genre" slices={charts.genre} wide
         emptyText="Add genres to your entries to see the genre chart."
         note={`An entry with more than one genre is counted in each of its genres.${charts.untagged > 0
           ? ` ${charts.untagged} ${charts.untagged === 1 ? 'entry has' : 'entries have'} no genre.`
-          : ''}`} />
-      <PieChart title="Themes" slices={charts.theme}
-        emptyText="Add themes to your entries to see the theme chart."
-        note={`An entry with more than one theme is counted in each of its themes.${charts.noTheme > 0
-          ? ` ${charts.noTheme} ${charts.noTheme === 1 ? 'entry has' : 'entries have'} no theme.`
           : ''}`} />
       {/* Rating comes last, across the full width, so the 2-per-row charts never leave one alone. */}
       <RatingGauge counts={charts.ratingCounts} unrated={charts.unrated} vibeTags={charts.vibeTags} />

@@ -56,6 +56,15 @@ test('backup normalization preserves valid entries and retains rejected records'
   assert.equal(entryTitleKey(entry), entryTitleKey({ ...entry, title: ' example ' }))
 })
 
+test('legacy themes become deduplicated genres when loading', () => {
+  const [normalized] = normalizeEntries([{
+    ...entry, genre: ['Action', 'Echhi'], themes: ['School', 'Action', 'Isekai'],
+  }])
+  assert.deepEqual(normalized.genre, ['Action', 'Ecchi', 'School', 'Isekai'])
+  assert.equal('themes' in normalized, false)
+  assert.deepEqual(normalizeEntries([normalized])[0].genre, normalized.genre)
+})
+
 test('changes record activity and completion dates without altering unchanged entries', () => {
   const changed = { ...entry, currentProgress: 12, status: 'Completed' }
   const [saved] = stampChanges([entry], [changed])

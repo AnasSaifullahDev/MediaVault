@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { STATUSES, RATINGS, pluralUnit, formatProgress, formatDate } from './model.js'
+import { STATUSES, GAUGE_SEGMENTS, pluralUnit, formatProgress, formatDate } from './model.js'
 function CoverImage({ url, alt, className }) {
   const [failed, setFailed] = useState(false)
   if (!url || failed) {
@@ -9,7 +9,8 @@ function CoverImage({ url, alt, className }) {
   return <img className={className} src={url} alt={alt} onError={() => setFailed(true)} />
 }
 
-function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, onEdit }) {
+function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
+  const ratingColor = GAUGE_SEGMENTS.find((segment) => segment.rating === entry.rating)?.color
   const savedTotal = entry.totalProgress === null ? '' : String(entry.totalProgress)
   const [totalDraft, setTotalDraft] = useState({ savedTotal, value: savedTotal })
   if (totalDraft.savedTotal !== savedTotal) {
@@ -49,23 +50,20 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
             ))}
           </div>
         )}
-        {entry.themes?.length > 0 && (
-          <div className="mv-genre-list mv-theme-list">
-            {entry.themes.map((theme) => (
-              <span key={theme} className="mv-theme-chip">
-                {theme}
-              </span>
-            ))}
-          </div>
-        )}
-
         <div className="mv-date-details">
           <p><strong>Start Date:</strong> {entry.startDate ? formatDate(entry.startDate) : 'Not set'}</p>
           <p><strong>Finish Date:</strong> {entry.finishDate ? formatDate(entry.finishDate) : 'Not set'}</p>
         </div>
 
         <div className="mv-progress-line">
-          <strong>{formatProgress(entry)}</strong>
+          <div className="mv-progress-details">
+            <strong>{formatProgress(entry)}</strong>
+            {ratingColor && (
+              <span className="mv-status mv-rating-badge" style={{ '--rating-color': ratingColor }}>
+                {entry.rating}
+              </span>
+            )}
+          </div>
           {percentage !== null && <span>{percentage}%</span>}
         </div>
         {percentage !== null && (
@@ -82,13 +80,6 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
             Status
             <select value={entry.status} onChange={(event) => onStatus(entry.id, event.target.value)}>
               {STATUSES.map((status) => <option key={status}>{status}</option>)}
-            </select>
-          </label>
-          <label>
-            Rating
-            <select value={entry.rating || ''} onChange={(event) => onRating(entry.id, event.target.value || null)}>
-              <option value="">Unrated</option>
-              {RATINGS.map((rating) => <option key={rating}>{rating}</option>)}
             </select>
           </label>
         </div>
@@ -134,7 +125,6 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onRating, onDelete, o
         {lockedCompleted && (
           <p className="mv-note">This entry remains Completed and progress is locked until you select a new status.</p>
         )}
-        {entry.rating && <p className="mv-rating">Rating: {entry.rating}</p>}
       </div>
     </article>
   )

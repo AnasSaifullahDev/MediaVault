@@ -1,4 +1,4 @@
-import { GENRE_OPTIONS, THEME_OPTIONS } from './model.js'
+import { GENRE_OPTIONS } from './model.js'
 const COVER_MAX_WIDTH = 600
 const COVER_MAX_HEIGHT = 900
 const COVER_QUALITY = 0.92
@@ -109,8 +109,6 @@ async function searchAniList(query, mediaType, unit, signal) {
       cover: media.coverImage?.large || '',
       total: unitMatches && count ? count : null,
       genres: (media.genres || []).filter((genre) => GENRE_OPTIONS.includes(genre)),
-      // AniList lists Mecha, Music, Psychological and Mahou Shoujo as genres; here they are themes.
-      themes: (media.genres || []).filter((genre) => THEME_OPTIONS.includes(genre)),
       description: htmlToText(media.description),
     }
   })
@@ -161,8 +159,7 @@ async function searchJikan(query, kind, unit, signal) {
         .filter(Boolean).join(' · '),
       cover: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || '',
       total: unitMatches && count ? count : null,
-      genres: matchGenres((item.genres || []).map((genre) => genre.name)),
-      themes: (item.themes || []).map((theme) => theme.name).filter((name) => THEME_OPTIONS.includes(name)),
+      genres: matchGenres([...(item.genres || []), ...(item.themes || [])].map((genre) => genre.name)),
       description: htmlToText(item.synopsis),
     }
   })

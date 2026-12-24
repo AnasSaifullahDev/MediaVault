@@ -13,7 +13,9 @@
 .pin-cover img.pin-empty { aspect-ratio: 2 / 3; object-fit: contain; }
 .pin-cover:hover img { filter: brightness(.85); }
 .pin-cover:focus-visible { outline: 3px solid #9b76f7; outline-offset: 2px; }
-.pin-badge { position: absolute; top: 10px; left: 10px; padding: 4px 9px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
+.pin-badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
+.pin-badge { padding: 4px 9px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
+.pin-badges .mv-rating-badge { font-size: 11px; }
 .pin-caption { padding: 7px 4px 0; }
 .pin-caption h3 { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .pin-caption small { opacity: .65; font-size: 11px; }

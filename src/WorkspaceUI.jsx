@@ -176,8 +176,7 @@ function EntryTable({ entries, sortBy, onSort, onProgress, onEdit, onDelete }) {
             {header('Status', null)}
             {header('Progress', null)}
             {header('Rating', 'rating')}
-            {header('Genres', null)}
-            {header('Themes', null)}
+            {header('Genre', null)}
             {header('Started', null)}
             {header('Finished', null)}
             {header('Updated', 'updated')}
@@ -226,7 +225,6 @@ function EntryTable({ entries, sortBy, onSort, onProgress, onEdit, onDelete }) {
                 </td>
                 <td>{entry.rating || <span className="mv-table-empty">Unrated</span>}</td>
                 <td className="mv-table-genres">{entry.genre?.length ? entry.genre.join(', ') : '—'}</td>
-                <td className="mv-table-genres">{entry.themes?.length ? entry.themes.join(', ') : '—'}</td>
                 <td className="mv-table-date">{shortDate(entry.startDate)}</td>
                 <td className="mv-table-date">{shortDate(entry.finishDate)}</td>
                 <td className="mv-table-date">

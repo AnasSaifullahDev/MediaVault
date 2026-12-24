@@ -5,7 +5,7 @@ import { EntryCard } from './EntryCard.jsx'
 import { EntryForm } from './EntryForm.jsx'
 import ThisMonth from './MonthActivity.jsx'
 import { Sidebar, EntryTable, StatusChoiceDialog } from './WorkspaceUI.jsx'
-import { planProgressChange, popularNames, DEFAULT_GENRE_PILLS, DEFAULT_THEME_PILLS, TYPE_OPTIONS, GENRE_OPTIONS, THEME_OPTIONS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, loadLibrary, normalizeEntries, todayISO, stampChanges } from './model.js'
+import { planProgressChange, popularNames, DEFAULT_GENRE_PILLS, TYPE_OPTIONS, GENRE_OPTIONS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, loadLibrary, normalizeEntries, todayISO, stampChanges } from './model.js'
 const DashboardCharts = lazy(() => import('./DashboardCharts.jsx').then((module) => ({ default: module.DashboardCharts })))
 const VIEW_KEY = 'mediaVaultView'
 
@@ -63,7 +63,6 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [ratingFilter, setRatingFilter] = useState('All')
   const [genreFilter, setGenreFilter] = useState('All')
-  const [themeFilter, setThemeFilter] = useState('All')
   const [startYearFilter, setStartYearFilter] = useState('All')
   const [finishYearFilter, setFinishYearFilter] = useState('All')
   const [showMoreFilters, setShowMoreFilters] = useState(false)
@@ -71,7 +70,6 @@ export default function App() {
   const [pageLimit, setPageLimit] = useState({ key: '', limit: 24 })
   const popularPills = useMemo(() => ({
     genre: popularNames(entries, 'genre', DEFAULT_GENRE_PILLS, GENRE_OPTIONS),
-    themes: popularNames(entries, 'themes', DEFAULT_THEME_PILLS, THEME_OPTIONS),
   }), [entries])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [statusChoice, setStatusChoice] = useState(null)
@@ -99,23 +97,22 @@ export default function App() {
   const recentEntries = sortedEntries.filter((entry) => !continueEntries.some((active) => active.id === entry.id)).slice(0, 4)
 
   const visibleEntries = useMemo(() => sortEntries(entries, sortBy).filter((entry) => {
-    const matchesSearch = `${entry.title} ${entry.genre} ${entry.themes || ''} ${entry.description}`
+    const matchesSearch = `${entry.title} ${entry.genre} ${entry.description}`
       .toLowerCase().includes(search.toLowerCase())
     const matchesType = typeFilter === 'All' || entry.type === typeFilter
     const matchesStatus = statusFilter === 'All' || entry.status === statusFilter
     const matchesRating = ratingFilter === 'All' ||
       (ratingFilter === 'Unrated' ? !entry.rating : entry.rating === ratingFilter)
     const matchesGenre = genreFilter === 'All' || entry.genre?.includes(genreFilter)
-    const matchesTheme = themeFilter === 'All' || entry.themes?.includes(themeFilter)
     const matchesStartYear = startYearFilter === 'All' || entry.startDate?.slice(0, 4) === startYearFilter
     const matchesFinishYear = finishYearFilter === 'All' || entry.finishDate?.slice(0, 4) === finishYearFilter
     return matchesSearch && matchesType && matchesStatus && matchesRating &&
-      matchesGenre && matchesTheme && matchesStartYear && matchesFinishYear
+      matchesGenre && matchesStartYear && matchesFinishYear
   }), [entries, sortBy, search, typeFilter, statusFilter, ratingFilter,
-    genreFilter, themeFilter, startYearFilter, finishYearFilter])
+    genreFilter, startYearFilter, finishYearFilter])
 
   const libraryPageKey = JSON.stringify([search, typeFilter, statusFilter, ratingFilter,
-    genreFilter, themeFilter, startYearFilter, finishYearFilter, sortBy])
+    genreFilter, startYearFilter, finishYearFilter, sortBy])
   const visibleLimit = pageLimit.key === libraryPageKey ? pageLimit.limit : 24
   const pageEntries = visibleEntries.slice(0, visibleLimit)
 
@@ -141,7 +138,6 @@ export default function App() {
     statusFilter !== 'All' && ['Status', statusFilter, () => setStatusFilter('All')],
     ratingFilter !== 'All' && ['Rating', ratingFilter, () => setRatingFilter('All')],
     genreFilter !== 'All' && ['Genre', genreFilter, () => setGenreFilter('All')],
-    themeFilter !== 'All' && ['Theme', themeFilter, () => setThemeFilter('All')],
     startYearFilter !== 'All' && ['Started', startYearFilter, () => setStartYearFilter('All')],
     finishYearFilter !== 'All' && ['Finished', finishYearFilter, () => setFinishYearFilter('All')],
   ].filter(Boolean)
@@ -152,7 +148,6 @@ export default function App() {
     setStatusFilter('All')
     setRatingFilter('All')
     setGenreFilter('All')
-    setThemeFilter('All')
     setStartYearFilter('All')
     setFinishYearFilter('All')
     setSortBy('newest')
@@ -439,8 +434,6 @@ export default function App() {
   const renderCard = (entry, onEdit) => (
     <EntryCard entry={entry} onProgress={changeProgress}
       onStatus={changeStatus} onTotal={changeTotal}
-      onRating={(id, rating) => setEntries((previous) =>
-        previous.map((item) => item.id === id ? { ...item, rating } : item))}
       onDelete={deleteEntry} onEdit={onEdit} />
   )
 
@@ -534,7 +527,7 @@ export default function App() {
               </div>
               <input className="mv-search" type="search" aria-label="Search library" value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search titles, genres, themes, descriptions..." />
+                placeholder="Search titles, genres, descriptions..." />
             </div>
             <div className="mv-filters">
               <label>Type
@@ -572,12 +565,6 @@ export default function App() {
                     <select value={genreFilter} onChange={(event) => setGenreFilter(event.target.value)}>
                       <option>All</option>
                       {GENRE_OPTIONS.map((genre) => <option key={genre}>{genre}</option>)}
-                    </select>
-                  </label>
-                  <label>Theme
-                    <select value={themeFilter} onChange={(event) => setThemeFilter(event.target.value)}>
-                      <option>All</option>
-                      {THEME_OPTIONS.map((theme) => <option key={theme}>{theme}</option>)}
                     </select>
                   </label>
                   <label>Started in
