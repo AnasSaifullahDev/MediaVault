@@ -2,8 +2,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   planProgressChange, parseDateInput, isFinishBeforeStart, normalizeEntries,
-  stampChanges, TYPE_OPTIONS, PROGRESS_UNITS, entryTitleKey,
+  stampChanges, TYPE_OPTIONS, PROGRESS_UNITS, entryTitleKey, formatProgress,
 } from '../src/model.js'
+
+test('progress uses unit prefixes with optional totals', () => {
+  assert.equal(formatProgress({ progressUnit: 'Chapter', currentProgress: 12, totalProgress: 100 }), 'Ch 12/100')
+  assert.equal(formatProgress({ progressUnit: 'Episode', currentProgress: 1, totalProgress: null }), 'Ep 1')
+  assert.equal(formatProgress({ progressUnit: 'Part', currentProgress: 2, totalProgress: 3 }), 'Pt 2/3')
+  assert.equal(formatProgress({ progressUnit: 'Unknown', currentProgress: 4, totalProgress: null }), '## 4')
+  assert.equal(formatProgress({ progressUnit: 'Page', currentProgress: 8, totalProgress: 20 }), 'Pg 8/20')
+})
 
 const entry = { id: 'one', title: 'Example', type: 'Anime', status: 'In Progress',
   currentProgress: 3, totalProgress: 12, progressUnit: 'Episode' }

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
+import { formatProgress } from './model.js'
 import './pin.css'
 
 const ROW = 8 // must match grid-auto-rows in pin.css
@@ -22,7 +23,7 @@ function Pin({ entry, onOpen, onProgress }) {
 
   const hasCover = entry.coverImage && !failed
   const current = entry.currentProgress ?? 0
-  const progress = entry.totalProgress ? `${current}/${entry.totalProgress}` : current
+  const progress = formatProgress(entry)
 
   return (
     <article className="pin" style={{ gridRowEnd: `span ${span}` }}>

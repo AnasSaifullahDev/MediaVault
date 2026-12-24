@@ -259,9 +259,10 @@ function pluralUnit(unit, count = 2) {
 
 function formatProgress(entry) {
   const current = entry.currentProgress ?? 0
-  const unit = entry.progressUnit || 'Unit'
-  if (entry.totalProgress === null) return `${current} ${pluralUnit(unit, current)}`
-  return `${current} / ${entry.totalProgress} ${pluralUnit(unit, entry.totalProgress).toLowerCase()}`
+  const prefixes = { Unknown: '##', Unit: '##', Part: 'Pt', Episode: 'Ep', Chapter: 'Ch', Page: 'Pg' }
+  const prefix = prefixes[entry.progressUnit] || entry.progressUnit || '##'
+  const amount = entry.totalProgress == null ? current : `${current}/${entry.totalProgress}`
+  return `${prefix} ${amount}`
 }
 
 const MONTHS = {
