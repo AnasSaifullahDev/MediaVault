@@ -1,7 +1,9 @@
 import { DEFAULT_GENRE_PILLS, GAUGE_SEGMENTS } from './model.js'
 import { CoverImage } from './EntryCard.jsx'
+import ProgressHistoryEditor from './ProgressHistoryEditor.jsx'
+import { historyFor, historyCount, resizeHistory } from './progressHistory.js'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { TYPE_OPTIONS, GENRE_OPTIONS, PROGRESS_UNITS, STATUSES, pluralUnit, parseDateInput, isFinishBeforeStart } from './model.js'
+import { TYPE_OPTIONS, GENRE_OPTIONS, PROGRESS_UNITS, STATUSES, pluralUnit, parseDateInput, isFinishBeforeStart, todayISO } from './model.js'
 import { MAX_SAVED_COVER_CHARS, compressCover, lookupSourceFor, LOOKUP_SOURCE_NAMES, searchLookup } from './lookup.js'
 const PILL_SEARCH_LIMIT = 12
 
@@ -147,6 +149,21 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
   const [error, setError] = useState('')
 
   const unit = PROGRESS_UNITS[type] || 'Unit'
+  const [history, setHistory] = useState(() => historyFor(initialEntry))
+  const [historyEdited, setHistoryEdited] = useState(false)
+  function updateCurrent(value) {
+    setCurrent(value)
+    const number = value.trim() === '' ? 0 : Number(value)
+    if (Number.isInteger(number) && number >= 0) {
+      setHistory((previous) => resizeHistory(previous, number, unit))
+      setHistoryEdited(true)
+    }
+  }
+  function updateHistory(rows) {
+    setHistory(rows)
+    setCurrent(String(historyCount(rows)))
+    setHistoryEdited(true)
+  }
 
   // Edit counter: each hand edit gets the next number. Auto-fill skips any
   // field the user edited after the suggestion search started.
@@ -260,6 +277,9 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
     if (currentValue !== null && totalValue !== null && currentValue > totalValue) {
       return setError('Current progress cannot exceed total progress.')
     }
+    if (historyEdited && history.some((row) => row.date.length === 10 && row.date > todayISO())) {
+      return setError('Progress dates cannot be in the future.')
+    }
 
     const startDateValue = parseDateInput(startDate)
     const finishDateValue = parseDateInput(finishDate)
@@ -284,6 +304,7 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
       genre: genre.filter((item) => GENRE_OPTIONS.includes(item)),
       description: description.trim(),
       coverImage: coverUrl.trim(),
+      ...((historyEdited || !initialEntry) && { progressHistory: history }),
     })
     if (saveError) setError(saveError)
   }
@@ -386,7 +407,7 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
             </label>
             <label>Current progress ({unit})
               <input type="number" min="0" step="1" value={current}
-                onChange={(event) => setCurrent(event.target.value)} placeholder="0" />
+                onChange={(event) => updateCurrent(event.target.value)} placeholder="0" />
             </label>
             <label>Total {pluralUnit(unit)} (optional)
               <input type="number" min="1" step="1" value={total}
@@ -403,6 +424,7 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
                 placeholder="e.g. 19 Nov 2026, Nov 2026, or 2026" />
             </label>
           </div>
+          <ProgressHistoryEditor rows={history} unit={unit} onChange={updateHistory} />
           <fieldset className="mv-rating-radios">
             <legend>Rating</legend>
             {[{ rating: '', label: 'Unrated', color: '#8d8799' },

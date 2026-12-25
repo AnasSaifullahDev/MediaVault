@@ -1,12 +1,17 @@
 import FileSyncPanel from './FileSyncPanel.jsx'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PinGrid from './PinGrid.jsx'
-import { MobileNavigation, LibraryFilterSheet } from './MobileUI.jsx'
+import { MobileNavigation, LibraryFilterSheet, MobileViewToggle, MobileColumnsSheet } from './MobileUI.jsx'
+import { useStoredPreference, DEFAULT_MOBILE_COLUMNS } from './mobilePreferences.js'
+import MobileDashboardMedia from './MobileDashboardMedia.jsx'
+import { historyFor, resizeHistory } from './progressHistory.js'
 import { EntryCard } from './EntryCard.jsx'
 import { EntryForm } from './EntryForm.jsx'
 import ThisMonth from './MonthActivity.jsx'
-import { Sidebar, EntryTable, StatusChoiceDialog } from './WorkspaceUI.jsx'
-import { planProgressChange, popularNames, DEFAULT_GENRE_PILLS, TYPE_OPTIONS, GENRE_OPTIONS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, loadLibrary, normalizeEntries, todayISO, stampChanges } from './model.js'
+import { Sidebar, StatusChoiceDialog } from './WorkspaceUI.jsx'
+import EntryTable from './EntryTable.jsx'
+import MobileTable from './MobileTable.jsx'
+import { planProgressChange, popularNames, DEFAULT_GENRE_PILLS, TYPE_OPTIONS, GENRE_OPTIONS, STATUSES, RATINGS, STORAGE_KEY, entryTitleKey, loadLibrary, normalizeEntries, todayISO, stampChanges, parseDateInput } from './model.js'
 const DashboardCharts = lazy(() => import('./DashboardCharts.jsx').then((module) => ({ default: module.DashboardCharts })))
 const VIEW_KEY = 'mediaVaultView'
 
@@ -76,6 +81,10 @@ export default function App() {
   const [statusChoice, setStatusChoice] = useState(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+  const [mobilePreferences, setMobilePreferences] = useStoredPreference('mediaVaultMobilePreferences',
+    { buttons: 'icons', current: 'table', recent: 'cards' })
+  const [mobileColumns, setMobileColumns] = useStoredPreference('mediaVaultMobileTableColumns', DEFAULT_MOBILE_COLUMNS)
 
   useLayoutEffect(() => {
     const opener = formOpener.current
@@ -362,12 +371,19 @@ export default function App() {
       : item))
   }
 
-  function changeProgress(id, nextProgress) {
+  function changeProgress(id, nextProgress, date = todayISO()) {
     const entry = entries.find((item) => item.id === id)
+    if (nextProgress > (entry?.currentProgress || 0) &&
+      (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date || todayISO()) ||
+        parseDateInput(date || todayISO()) === null || (date || todayISO()) > todayISO())) {
+      window.alert('Choose a valid progress date up to today.')
+      return
+    }
     const plan = planProgressChange(entry, nextProgress)
     if (plan.action === 'ignore') return
     const apply = (status) => setEntries((previous) => previous.map((item) => item.id === id
-      ? { ...item, currentProgress: nextProgress, status }
+      ? { ...item, currentProgress: nextProgress, status,
+        progressHistory: resizeHistory(historyFor(item), nextProgress, item.progressUnit, date || todayISO()) }
       : item))
 
     if (plan.action === 'choose') {
@@ -461,7 +477,8 @@ export default function App() {
       <MobileNavigation page={page} setPage={setPage} moreOpen={moreOpen} setMoreOpen={setMoreOpen}
         onCreate={(event) => openForm(event.currentTarget)} theme={theme}
         onToggleTheme={() => setTheme((previous) => previous === 'dark' ? 'light' : 'dark')}
-        onExport={exportBackup} onImport={importBackup} />
+        onExport={exportBackup} onImport={importBackup} preferences={mobilePreferences}
+        setPreferences={setMobilePreferences} columns={mobileColumns} setColumns={setMobileColumns} />
       <main className="mv-main">
         <header className="mv-topbar">
           <div>
@@ -486,8 +503,11 @@ export default function App() {
           <>
             <section className="mv-section">
               <h2>Continue Watching or Reading</h2>
-              <PinGrid entries={continueEntries}
-                renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} continuation />
+              <div className="mv-dashboard-desktop"><PinGrid entries={continueEntries}
+                renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} continuation /></div>
+              <div className="mv-dashboard-mobile"><MobileDashboardMedia view={mobilePreferences.current}
+                entries={continueEntries} renderCard={renderCard} onEdit={openForm} onProgress={changeProgress}
+                columns={mobileColumns} /></div>
               {!stats.inProgress && <p className="mv-empty">Start an entry to see it here.</p>}
             </section>
             <section className="mv-stats-grid" aria-label="Library statistics">
@@ -506,7 +526,11 @@ export default function App() {
             </section>
             <section className="mv-section">
               <h2>Recently Updated</h2>
-              <PinGrid entries={recentEntries} renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} />
+              <div className="mv-dashboard-desktop"><PinGrid entries={recentEntries} renderCard={renderCard}
+                onEdit={openForm} onProgress={changeProgress} /></div>
+              <div className="mv-dashboard-mobile"><MobileDashboardMedia view={mobilePreferences.recent}
+                entries={recentEntries} renderCard={renderCard} onEdit={openForm} onProgress={changeProgress}
+                columns={mobileColumns} /></div>
               {recentEntries.length === 0 && <p className="mv-empty">{entries.length ? 'Other recent entries will appear here.' : 'Your library is empty. Create your first entry.'}</p>}
             </section>
             {entries.length > 0 && <ThisMonth entries={entries} />}
@@ -540,13 +564,12 @@ export default function App() {
               <button type="button" className="mv-button mv-button-secondary" onClick={() => setFilterSheetOpen(true)}>
                 Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ''}
               </button>
-              <div className="mv-mobile-view-toggle" role="group" aria-label="Library view">
-                {['cards', 'table'].map((value) => <button type="button" key={value}
-                  aria-pressed={view === value} onClick={() => setView(value)}>
-                  {value === 'cards' ? 'Posters' : 'List'}
-                </button>)}
-              </div>
+              {view === 'table' && <button type="button" className="mv-button mv-button-secondary"
+                onClick={() => setColumnsOpen(true)}>Columns</button>}
+              <MobileViewToggle view={view} onView={setView} buttons={mobilePreferences.buttons} />
             </div>
+            {columnsOpen && <MobileColumnsSheet columns={mobileColumns} setColumns={setMobileColumns}
+              onClose={() => setColumnsOpen(false)} />}
             {filterSheetOpen && <LibraryFilterSheet onClose={() => setFilterSheetOpen(false)}
               onClear={clearFilters} years={entryYears} sortOptions={SORT_OPTIONS}
               filters={{ type: typeFilter, setType: setTypeFilter, status: statusFilter, setStatus: setStatusFilter,
@@ -621,8 +644,8 @@ export default function App() {
                 <>
                   <div className="mv-desktop-table"><EntryTable entries={pageEntries} sortBy={sortBy} onSort={setSortBy}
                     onProgress={changeProgress} onEdit={openForm} onDelete={deleteEntry} /></div>
-                  <div className="mv-mobile-list"><PinGrid entries={pageEntries} renderCard={renderCard}
-                    onEdit={openForm} onProgress={changeProgress} continuation /></div>
+                  <div className="mv-mobile-list"><MobileTable entries={pageEntries} renderCard={renderCard}
+                    onEdit={openForm} onProgress={changeProgress} columns={mobileColumns} /></div>
                 </>
               )
             ) : (

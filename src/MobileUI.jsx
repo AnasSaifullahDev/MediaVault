@@ -1,15 +1,15 @@
 import { useLayoutEffect, useRef } from 'react'
 import { TYPE_OPTIONS, STATUSES, RATINGS, GENRE_OPTIONS } from './model.js'
+import { MOBILE_COLUMNS, DEFAULT_MOBILE_COLUMNS } from './mobilePreferences.js'
 
 const ICONS = {
-  home: 'M3 10 12 3l9 7v10h-6v-6H9v6H3z',
-  library: 'M4 5h4v15H4zM10 5h4v15h-4zM16 6l4-1 3 14-4 1z',
   add: 'M12 5v14M5 12h14',
-  stats: 'M4 20h16M7 16V9m5 7V4m5 12v-5',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
 }
+const DESKTOP_ICONS = { home: '/Home Icon.png', library: '/Entries Icon.png', stats: '/Statistics Icon.png' }
 
 function NavIcon({ name }) {
+  if (DESKTOP_ICONS[name]) return <img className="mv-bottom-icon" src={DESKTOP_ICONS[name]} alt="" />
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={ICONS[name]} />
@@ -46,7 +46,7 @@ export function MobileSheet({ title, onClose, children }) {
 }
 
 export function MobileNavigation({ page, setPage, onCreate, moreOpen, setMoreOpen,
-  theme, onToggleTheme, onExport, onImport }) {
+  theme, onToggleTheme, onExport, onImport, preferences, setPreferences, columns, setColumns }) {
   const input = useRef(null)
   const links = [['dashboard', 'home', 'Home'], ['entries', 'library', 'Library'],
     ['statistics', 'stats', 'Stats']]
@@ -67,6 +67,23 @@ export function MobileNavigation({ page, setPage, onCreate, moreOpen, setMoreOpe
       </button>
     </nav>
     {moreOpen && <MobileSheet title="More" onClose={() => setMoreOpen(false)}>
+      <div className="mv-mobile-preferences">
+        <label>View buttons<select value={preferences.buttons}
+          onChange={(event) => setPreferences({ ...preferences, buttons: event.target.value })}>
+          <option value="icons">Icons and text</option><option value="text">Text only</option>
+        </select></label>
+        <label>Currently<select value={preferences.current}
+          onChange={(event) => setPreferences({ ...preferences, current: event.target.value })}>
+          <option value="cards">Cards</option><option value="table">Table</option>
+        </select></label>
+        <label>Recently updated<select value={preferences.recent}
+          onChange={(event) => setPreferences({ ...preferences, recent: event.target.value })}>
+          <option value="cards">Cards</option><option value="table">Table</option>
+        </select></label>
+      </div>
+      <details className="mv-more-columns"><summary>Table columns</summary>
+        <MobileColumnOptions columns={columns} setColumns={setColumns} />
+      </details>
       <div className="mv-more-actions">
         <button type="button" onClick={() => navigate('sync')}>Sync</button>
         <button type="button" onClick={onToggleTheme}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
@@ -80,6 +97,33 @@ export function MobileNavigation({ page, setPage, onCreate, moreOpen, setMoreOpe
       }} />
     </MobileSheet>}
   </div>
+}
+
+export function MobileViewToggle({ view, onView, buttons }) {
+  return <div className="mv-mobile-view-toggle" role="group" aria-label="Library view">
+    {[['cards', 'Cards', '/Cards View Icon.png'], ['table', 'Table', '/Table View Icon.png']].map(([value, label, icon]) =>
+      <button type="button" key={value} aria-pressed={view === value} onClick={() => onView(value)}>
+        {buttons === 'icons' && <img src={icon} alt="" />}<span>{label}</span>
+      </button>)}
+  </div>
+}
+
+function MobileColumnOptions({ columns, setColumns }) {
+  return <div className="mv-mobile-column-options">
+    <label><input type="checkbox" checked disabled />Name <small>Required</small></label>
+    {MOBILE_COLUMNS.map(([key, label]) => <label key={key}>
+      <input type="checkbox" checked={columns.includes(key)} onChange={(event) => setColumns(event.target.checked
+        ? [...columns, key] : columns.filter((column) => column !== key))} />{label}
+    </label>)}
+    <button type="button" className="mv-button mv-button-secondary" onClick={() => setColumns(DEFAULT_MOBILE_COLUMNS)}>Reset</button>
+  </div>
+}
+
+export function MobileColumnsSheet({ columns, setColumns, onClose }) {
+  return <MobileSheet title="Table columns" onClose={onClose}>
+    <MobileColumnOptions columns={columns} setColumns={setColumns} />
+    <div className="mv-sheet-actions"><button type="button" className="mv-button" onClick={onClose}>Done</button></div>
+  </MobileSheet>
 }
 
 export function LibraryFilterSheet({ filters, onClose, onClear, years, sortOptions }) {

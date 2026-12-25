@@ -59,7 +59,14 @@ function Pin({ entry, onOpen, onProgress, continuation }) {
         </button>
         <div className="pin-caption">
           <h3>{entry.title}</h3>
-          <small>{entry.type}, {entry.status}</small>
+          <small className="pin-caption-meta">{entry.type}, {entry.status}</small>
+          <div className="pin-mobile-caption">
+            <small>{entry.type}</small>
+            <span className={`mv-status status-${entry.status.toLowerCase().replaceAll(' ', '-')}`}>{entry.status}</span>
+            {ratingColor && <span className="mv-status mv-rating-badge" style={{ '--rating-color': ratingColor }}>
+              {entry.rating}
+            </span>}
+          </div>
           {onProgress && entry.status === 'In Progress' && (
             <button type="button" className="pin-increment" aria-label={`Add one to ${entry.title}`}
               disabled={entry.totalProgress !== null && current >= entry.totalProgress}
@@ -72,7 +79,7 @@ function Pin({ entry, onOpen, onProgress, continuation }) {
   )
 }
 
-function PinDialog({ children, onClose }) {
+export function PinDialog({ children, onClose }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const dialog = ref.current

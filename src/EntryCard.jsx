@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import Poster from './Poster.jsx'
-import { STATUSES, GAUGE_SEGMENTS, pluralUnit, formatProgress, formatDate } from './model.js'
+import { STATUSES, GAUGE_SEGMENTS, pluralUnit, formatProgress, formatDate, todayISO } from './model.js'
 function CoverImage({ url, alt, className }) {
   return <Poster url={url} alt={alt} className={className} title={alt || ''} />
 }
 
 function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
+  const [progressDate, setProgressDate] = useState(todayISO)
   const ratingColor = GAUGE_SEGMENTS.find((segment) => segment.rating === entry.rating)?.color
   const savedTotal = entry.totalProgress === null ? '' : String(entry.totalProgress)
   const [totalDraft, setTotalDraft] = useState({ savedTotal, value: savedTotal })
@@ -98,6 +99,11 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
           </button>
         </div>
 
+        <label className="mv-quick-date">Progress date (optional)
+          <input type="date" max={todayISO()} value={progressDate}
+            onChange={(event) => setProgressDate(event.target.value)} />
+          <small>Blank uses your device's current date for +1.</small>
+        </label>
         <div className="mv-actions">
           <button className="mv-button mv-button-secondary" type="button"
             disabled={entry.currentProgress === null || entry.currentProgress <= 0 || lockedCompleted}
@@ -107,7 +113,7 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
           <button className="mv-button" type="button"
             disabled={lockedCompleted || (entry.totalProgress !== null &&
               (entry.currentProgress ?? 0) >= entry.totalProgress)}
-            onClick={() => onProgress(entry.id, (entry.currentProgress ?? 0) + 1)}>
+            onClick={() => onProgress(entry.id, (entry.currentProgress ?? 0) + 1, progressDate)}>
             +1
           </button>
           <button className="mv-button mv-button-secondary" type="button"

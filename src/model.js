@@ -1,3 +1,5 @@
+import { normalizeHistory, historyFor, resizeHistory, historyActivity, historyBounds } from './progressHistory.js'
+
 const TYPE_OPTIONS = [
   'Anime',
   'Manga',
@@ -243,6 +245,10 @@ function normalizeEntries(parsed, rejected = []) {
           activity: entry.activity && typeof entry.activity === 'object' && !Array.isArray(entry.activity)
             ? normalizeActivity(entry.activity, entry.progressUnit || PROGRESS_UNITS[type] || 'Unit')
             : {},
+          activityDaily: normalizeDailyActivity(entry.activityDaily),
+          ...(Array.isArray(entry.progressHistory) && {
+            progressHistory: normalizeHistory(entry.progressHistory, entry.progressUnit || PROGRESS_UNITS[type] || 'Unit'),
+          }),
         }
       })
 }
@@ -393,6 +399,13 @@ function normalizeActivity(activity, fallbackUnit) {
   return months
 }
 
+function normalizeDailyActivity(activity) {
+  if (!activity || typeof activity !== 'object' || Array.isArray(activity)) return {}
+  return Object.fromEntries(Object.entries(activity)
+    .filter(([day, units]) => /^\d{4}-\d{2}-\d{2}$/.test(day) && units && typeof units === 'object' && !Array.isArray(units))
+    .map(([day, units]) => [day, Object.fromEntries(Object.entries(units).filter(([, count]) => Number.isFinite(count)))]))
+}
+
 function todayISO() {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -415,28 +428,44 @@ function stampChanges(previous, next) {
     const old = before.get(entry.id)
     if (old === entry) return entry
     const becameCompleted = entry.status === 'Completed' && old?.status !== 'Completed'
-    // Progress log for the "This month" chart: { 'YYYY-MM': units done that month }.
-    // Only changes to an existing entry count; progress typed into a new entry is old history.
-    let activity = entry.activity || {}
-    const delta = old ? (entry.currentProgress ?? 0) - (old.currentProgress ?? 0) : 0
-    if (delta !== 0) {
-      const month = todayISO().slice(0, 7)
-      const unit = entry.progressUnit || 'Unit'
-      const monthUnits = activity[month] || {}
-      activity = {
-        ...activity,
-        [month]: { ...monthUnits, [unit]: Math.max(0, (monthUnits[unit] || 0) + delta) },
-      }
+    const target = entry.currentProgress || 0
+    const supplied = Array.isArray(entry.progressHistory) && entry.progressHistory !== old?.progressHistory
+    const changed = supplied || (old ? target !== (old.currentProgress || 0) : target > 0)
+    let history = supplied ? normalizeHistory(entry.progressHistory, entry.progressUnit) : historyFor(old)
+    if (changed) {
+      // A manually edited history may be shorter than the final progress after completion.
+      history = resizeHistory(history, target, entry.progressUnit || 'Unit', old ? todayISO() : '')
+    }
+    const logs = changed ? historyActivity(history) : { activity: entry.activity || {}, activityDaily: entry.activityDaily || {} }
+    const bounds = historyBounds(history)
+    const oldBounds = historyBounds(historyFor(old))
+    const allDatesKnown = history.length > 0 && history.every((row) => row.date.length === 10)
+    const startDate = changed && bounds.first &&
+      (!entry.startDate || bounds.first < entry.startDate ||
+        (entry.startDate === old?.startDate && old?.startDate === oldBounds.first))
+      ? bounds.first : entry.startDate
+    let finishDate = entry.finishDate
+    if (changed && entry.status === 'Completed' && allDatesKnown &&
+      (!finishDate || (finishDate === old?.finishDate && old?.finishDate === oldBounds.last))) {
+      finishDate = bounds.last
+    }
+    if (becameCompleted && !finishDate && old && target > (old.currentProgress || 0) &&
+      history.at(-1)?.date.length === 10) {
+      finishDate = history.at(-1).date
+    }
+    if (becameCompleted && !finishDate && !isFinishBeforeStart(startDate, todayISO()) && (!changed || allDatesKnown)) {
+      finishDate = todayISO()
     }
     return {
       ...entry,
-      activity,
+      ...logs,
+      ...(changed && { progressHistory: history }),
+      ...(changed && old && !Array.isArray(old.progressHistory) && Object.keys(old.activity || {}).length > 0 && {
+        legacyActivity: old.legacyActivity || { activity: old.activity, activityDaily: old.activityDaily || {} },
+      }),
+      startDate,
+      finishDate,
       updatedAt: now,
-      // Same rule as the form: never set a Finish Date before the Start Date
-      // (e.g. a Start Date in the future). Then it stays empty.
-      finishDate: becameCompleted && !entry.finishDate && !isFinishBeforeStart(entry.startDate, todayISO())
-        ? todayISO()
-        : entry.finishDate,
     }
   })
 }
