@@ -1,6 +1,7 @@
 import FileSyncPanel from './FileSyncPanel.jsx'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PinGrid from './PinGrid.jsx'
+import { MobileNavigation, LibraryFilterSheet } from './MobileUI.jsx'
 import { EntryCard } from './EntryCard.jsx'
 import { EntryForm } from './EntryForm.jsx'
 import ThisMonth from './MonthActivity.jsx'
@@ -73,6 +74,8 @@ export default function App() {
   }), [entries])
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [statusChoice, setStatusChoice] = useState(null)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false)
 
   useLayoutEffect(() => {
     const opener = formOpener.current
@@ -455,6 +458,10 @@ export default function App() {
         view={view}
         onView={(value) => { setView(value); setPage('entries') }}
       />
+      <MobileNavigation page={page} setPage={setPage} moreOpen={moreOpen} setMoreOpen={setMoreOpen}
+        onCreate={(event) => openForm(event.currentTarget)} theme={theme}
+        onToggleTheme={() => setTheme((previous) => previous === 'dark' ? 'light' : 'dark')}
+        onExport={exportBackup} onImport={importBackup} />
       <main className="mv-main">
         <header className="mv-topbar">
           <div>
@@ -480,7 +487,7 @@ export default function App() {
             <section className="mv-section">
               <h2>Continue Watching or Reading</h2>
               <PinGrid entries={continueEntries}
-                renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} />
+                renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} continuation />
               {!stats.inProgress && <p className="mv-empty">Start an entry to see it here.</p>}
             </section>
             <section className="mv-stats-grid" aria-label="Library statistics">
@@ -529,6 +536,23 @@ export default function App() {
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search titles, genres, descriptions..." />
             </div>
+            <div className="mv-mobile-library-tools">
+              <button type="button" className="mv-button mv-button-secondary" onClick={() => setFilterSheetOpen(true)}>
+                Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ''}
+              </button>
+              <div className="mv-mobile-view-toggle" role="group" aria-label="Library view">
+                {['cards', 'table'].map((value) => <button type="button" key={value}
+                  aria-pressed={view === value} onClick={() => setView(value)}>
+                  {value === 'cards' ? 'Posters' : 'List'}
+                </button>)}
+              </div>
+            </div>
+            {filterSheetOpen && <LibraryFilterSheet onClose={() => setFilterSheetOpen(false)}
+              onClear={clearFilters} years={entryYears} sortOptions={SORT_OPTIONS}
+              filters={{ type: typeFilter, setType: setTypeFilter, status: statusFilter, setStatus: setStatusFilter,
+                rating: ratingFilter, setRating: setRatingFilter, genre: genreFilter, setGenre: setGenreFilter,
+                start: startYearFilter, setStart: setStartYearFilter, finish: finishYearFilter, setFinish: setFinishYearFilter,
+                sort: sortBy, setSort: setSortBy }} />}
             <div className="mv-filters">
               <label>Type
                 <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}>
@@ -594,8 +618,12 @@ export default function App() {
             )}
             {view === 'table' ? (
               visibleEntries.length > 0 && (
-                <EntryTable entries={pageEntries} sortBy={sortBy} onSort={setSortBy}
-                  onProgress={changeProgress} onEdit={openForm} onDelete={deleteEntry} />
+                <>
+                  <div className="mv-desktop-table"><EntryTable entries={pageEntries} sortBy={sortBy} onSort={setSortBy}
+                    onProgress={changeProgress} onEdit={openForm} onDelete={deleteEntry} /></div>
+                  <div className="mv-mobile-list"><PinGrid entries={pageEntries} renderCard={renderCard}
+                    onEdit={openForm} onProgress={changeProgress} continuation /></div>
+                </>
               )
             ) : (
             <PinGrid entries={pageEntries} renderCard={renderCard} onEdit={openForm} onProgress={changeProgress} />

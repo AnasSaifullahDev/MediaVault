@@ -1,14 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { formatProgress, GAUGE_SEGMENTS } from './model.js'
 import './pin.css'
+import Poster from './Poster.jsx'
 
 const ROW = 8 // must match grid-auto-rows in pin.css
 const GAP = 16 // vertical space between pins
 
-function Pin({ entry, onOpen, onProgress }) {
+function Pin({ entry, onOpen, onProgress, continuation }) {
   const ref = useRef(null)
   const [span, setSpan] = useState(40)
-  const [failed, setFailed] = useState(false)
 
   // Measure the pin, then tell the grid how many small rows it needs.
   // Runs again when the image loads or the column width changes.
@@ -21,7 +21,6 @@ function Pin({ entry, onOpen, onProgress }) {
     return () => observer.disconnect()
   }, [])
 
-  const hasCover = entry.coverImage && !failed
   const current = entry.currentProgress ?? 0
   const progress = formatProgress(entry)
   const ratingColor = GAUGE_SEGMENTS.find((segment) => segment.rating === entry.rating)?.color
@@ -29,14 +28,26 @@ function Pin({ entry, onOpen, onProgress }) {
   return (
     <article className="pin" style={{ gridRowEnd: `span ${span}` }}>
       <div ref={ref}>
+        {continuation && <div className="pin-compact">
+          <button type="button" className="pin-compact-open" aria-label={`Open ${entry.title}`} onClick={(e) => onOpen(e.currentTarget)}>
+            <Poster key={entry.coverImage} url={entry.coverImage} title={entry.title} type={entry.type}
+              className="pin-compact-poster" />
+            <span className="pin-compact-info"><strong>{entry.title}</strong>
+              <small>{entry.type} · {entry.status === 'In Progress' ? progress : entry.status}</small>
+              {entry.totalProgress > 0 && <span className="pin-compact-track">
+                <span style={{ width: `${Math.min(100, current / entry.totalProgress * 100)}%` }} />
+              </span>}
+            </span>
+          </button>
+          {entry.status === 'In Progress' && <button type="button" className="pin-compact-add" aria-label={`Add one to ${entry.title}`}
+            disabled={entry.totalProgress !== null && current >= entry.totalProgress}
+            onClick={() => onProgress(entry.id, current + 1)}>+1</button>}
+        </div>}
+        <div className={continuation ? 'pin-standard pin-continuation-standard' : 'pin-standard'}>
         <button type="button" className="pin-cover"
           aria-label={`Open ${entry.title}`} onClick={(e) => onOpen(e.currentTarget)}>
-          <img
-            className={hasCover ? '' : 'pin-empty'}
-            src={hasCover ? entry.coverImage : '/media-vault-icon.svg'}
-            alt=""
-            onError={() => setFailed(true)}
-          />
+          <Poster key={entry.coverImage} url={entry.coverImage} title={entry.title} type={entry.type}
+            className="pin-poster" />
           <span className="pin-badges">
             <span className="pin-badge">{progress}</span>
             {ratingColor && (
@@ -54,6 +65,7 @@ function Pin({ entry, onOpen, onProgress }) {
               disabled={entry.totalProgress !== null && current >= entry.totalProgress}
               onClick={() => onProgress(entry.id, current + 1)}>+1 progress</button>
           )}
+        </div>
         </div>
       </div>
     </article>
@@ -78,7 +90,7 @@ function PinDialog({ children, onClose }) {
   )
 }
 
-export default function PinGrid({ entries, renderCard, onEdit, onProgress }) {
+export default function PinGrid({ entries, renderCard, onEdit, onProgress, continuation = false }) {
   const [open, setOpen] = useState(null) // { id, opener }
   const entry = open && entries.find((item) => item.id === open.id)
 
@@ -90,9 +102,9 @@ export default function PinGrid({ entries, renderCard, onEdit, onProgress }) {
 
   return (
     <>
-      <div className="pin-grid">
+      <div className={`pin-grid${continuation ? ' pin-grid-continuation' : ''}`}>
         {entries.map((item) => (
-          <Pin key={`${item.id}-${item.coverImage}`} entry={item} onProgress={onProgress}
+          <Pin key={`${item.id}-${item.coverImage}`} entry={item} onProgress={onProgress} continuation={continuation}
             onOpen={(opener) => setOpen({ id: item.id, opener })} />
         ))}
       </div>

@@ -1,12 +1,8 @@
 import { useState } from 'react'
+import Poster from './Poster.jsx'
 import { STATUSES, GAUGE_SEGMENTS, pluralUnit, formatProgress, formatDate } from './model.js'
 function CoverImage({ url, alt, className }) {
-  const [failed, setFailed] = useState(false)
-  if (!url || failed) {
-    return <img className={`${className} mv-cover-placeholder`} src="/media-vault-icon.svg" alt="" />
-  }
-
-  return <img className={className} src={url} alt={alt} onError={() => setFailed(true)} />
+  return <Poster url={url} alt={alt} className={className} title={alt || ''} />
 }
 
 function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
@@ -27,7 +23,7 @@ function EntryCard({ entry, onProgress, onStatus, onTotal, onDelete, onEdit }) {
 
   return (
     <article className="mv-card">
-      <CoverImage key={entry.coverImage} className="mv-cover"
+        <CoverImage key={entry.coverImage} className="mv-cover"
         url={entry.coverImage} alt={`${entry.title} cover`} />
       <div className="mv-card-content">
         <div className="mv-card-heading">
