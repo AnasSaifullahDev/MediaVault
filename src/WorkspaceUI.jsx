@@ -62,8 +62,8 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
   const links = [
     ['dashboard', '/Home Icon.png', 'Dashboard'],
     ['entries', '/Entries Icon.png', 'All Entries'],
-    ['statistics', null, 'Statistics'],
-    ['sync', null, 'Sync'],
+    ['statistics', '/Statistics Icon.png', 'Statistics'],
+    ['sync', '/Sync Icon.png', 'Sync'],
   ]
 
   return (
