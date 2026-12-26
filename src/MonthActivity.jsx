@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { pluralUnit } from './model.js'
 import { ACTIVITY_PERIODS, summarizeActivity, dailyActivityDetails } from './activityPeriods.js'
 import { useStoredPreference } from './mobilePreferences.js'
@@ -6,7 +6,7 @@ import { useStoredPreference } from './mobilePreferences.js'
 export default function ActivitySummary({ entries }) {
   const [period, setPeriod] = useStoredPreference('mediaVaultActivityPeriod', 'month')
   const [showAllDays, setShowAllDays] = useState(false)
-  const { started, finished, units, start, end } = summarizeActivity(entries, period)
+  const { started, finished, units, start, end, unallocated } = summarizeActivity(entries, period)
   const days = dailyActivityDetails(entries, period)
   const largest = units[0]?.[1] || 0
   const displayDate = (value) => new Date(`${value}T12:00:00`).toLocaleDateString(undefined,
@@ -47,8 +47,8 @@ export default function ActivitySummary({ entries }) {
       {days.length > 20 && <button type="button" className="mv-button mv-button-secondary"
         onClick={() => setShowAllDays(!showAllDays)}>{showAllDays ? 'Show fewer days' : 'Show all days'}</button>}
     </details>}
-    <p className="mv-pie-note">Started and finished use entry dates. {period === 'week'
-      ? 'Weekly progress is available for changes recorded after daily tracking was added.'
-      : 'Progress uses monthly totals. Multi-month periods include the current calendar month.'}</p>
+    <p className="mv-pie-note">Periods roll back from today. Started and finished use entry dates.
+      {unallocated && ' Some older monthly totals have no exact dates and cannot be included in this range.'}
+    </p>
   </section>
 }

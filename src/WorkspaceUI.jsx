@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { ThemeToggle } from './NavTools.jsx'
 const RESUME_STATUSES = ['In Progress', 'On Hold', 'Dropped']
 
 // Asks the user to pick In Progress, On Hold or Dropped for a Completed
@@ -61,6 +62,7 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
     ['dashboard', '/Home Icon.png', 'Dashboard'],
     ['entries', '/Entries Icon.png', 'All Entries'],
     ['statistics', '/Statistics Icon.png', 'Statistics'],
+    ['calendar', '/Activity Calendar Icon.svg', 'Activity Calendar'],
     ['sync', '/Sync Icon.png', 'Sync'],
   ]
 
@@ -89,7 +91,9 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
           >
             {icon ? <img src={icon} alt="" className="mv-nav-icon" /> : (
               <svg className="mv-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d={id === 'sync'
+                <path d={id === 'calendar'
+                  ? 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'
+                  : id === 'sync'
                   ? 'M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-2l1 5M4 12l1 5a8 8 0 0 0 14-2'
                   : 'M4 20h16M7 16V9m5 7V4m5 12v-5'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
@@ -114,12 +118,7 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
 
       <p className="mv-sidebar-label mv-sidebar-label-spaced">SETTINGS</p>
       <div className="mv-sidebar-tools">
-        <button className="mv-nav-link" type="button" onClick={onToggleTheme}
-          aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-          title={collapsed ? (theme === 'dark' ? 'Light mode' : 'Dark mode') : ''}>
-          <img src={theme === 'dark' ? '/Light Mode Icon.png' : '/Dark Mode Icon.png'} alt="" className="mv-nav-icon" />
-          <span className="mv-nav-text">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
-        </button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} sidebar />
         <button className="mv-nav-link" type="button" onClick={onExport} aria-label="Export backup"
           title={collapsed ? 'Export backup' : 'Download all entries as a backup file'}>
           <img src="/Export Icon.png" alt="" className="mv-nav-icon" />

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { TYPE_OPTIONS, STATUSES, RATINGS, GENRE_OPTIONS } from './model.js'
 import { MOBILE_COLUMNS, DEFAULT_MOBILE_COLUMNS } from './mobilePreferences.js'
+import { ActionIcon, ThemeToggle } from './NavTools.jsx'
 
 const ICONS = {
   add: 'M12 5v14M5 12h14',
@@ -85,10 +86,11 @@ export function MobileNavigation({ page, setPage, onCreate, moreOpen, setMoreOpe
         <MobileColumnOptions columns={columns} setColumns={setColumns} />
       </details>
       <div className="mv-more-actions">
-        <button type="button" onClick={() => navigate('sync')}>Sync</button>
-        <button type="button" onClick={onToggleTheme}>{theme === 'dark' ? 'Light mode' : 'Dark mode'}</button>
-        <button type="button" onClick={onExport}>Export backup</button>
-        <button type="button" onClick={() => input.current?.click()}>Import backup</button>
+        <button type="button" onClick={() => navigate('calendar')}><ActionIcon name="calendar" />Activity Calendar</button>
+        <button type="button" onClick={() => navigate('sync')}><ActionIcon name="sync" />Sync</button>
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <button type="button" onClick={onExport}><ActionIcon name="export" />Export backup</button>
+        <button type="button" onClick={() => input.current?.click()}><ActionIcon name="import" />Import backup</button>
       </div>
       <input ref={input} type="file" accept="application/json,.json" hidden onChange={(event) => {
       const file = event.target.files?.[0]

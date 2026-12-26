@@ -1,22 +1,27 @@
-import test from 'node:test'
+﻿import test from 'node:test'
 import assert from 'node:assert/strict'
 import { activityRange, summarizeActivity } from '../src/activityPeriods.js'
 import { stampChanges } from '../src/model.js'
 
-test('activity ranges use calendar periods and Monday weeks', () => {
-  const now = new Date(2026, 0, 7, 12)
-  assert.deepEqual(activityRange('week', now), { start: '2026-01-05', end: '2026-01-07' })
-  assert.equal(activityRange('three', now).start, '2025-11-01')
-  assert.equal(activityRange('four', now).start, '2025-10-01')
-  assert.equal(activityRange('year', now).start, '2026-01-01')
+test('activity ranges roll back from today with inclusive endpoints', () => {
+  const now = new Date(2026, 11, 26, 12)
+  const starts = { today: '2026-12-26', week: '2026-12-20', month: '2026-11-26',
+    three: '2026-09-26', four: '2026-08-26', year: '2025-12-26' }
+  for (const [period, start] of Object.entries(starts)) {
+    assert.deepEqual(activityRange(period, now), { start, end: '2026-12-26' })
+  }
+  assert.equal(activityRange('month', new Date(2026, 2, 31, 12)).start, '2026-02-28')
+  assert.equal(activityRange('year', new Date(2024, 1, 29, 12)).start, '2023-02-28')
 })
 
-test('weekly activity uses daily records and monthly periods retain legacy totals', () => {
-  const entries = [{ startDate: '2026-01-06', finishDate: '2025-12-15',
+test('exact days take precedence and ambiguous monthly totals are not guessed', () => {
+  const entries = [{ status: 'Completed', startDate: '2026-01-06', finishDate: '2025-12-15',
     activity: { '2026-01': { Episode: 8 }, '2025-12': { Episode: 3 } },
     activityDaily: { '2026-01-06': { Episode: 2 } } }]
-  const now = new Date(2026, 0, 7, 12)
-  assert.deepEqual(summarizeActivity(entries, 'week', now).units, [['Episode', 2]])
+  const now = new Date(2026, 0, 8, 12)
+  const week = summarizeActivity(entries, 'week', now)
+  assert.deepEqual(week.units, [['Episode', 2]])
+  assert.equal(week.unallocated, true)
   assert.deepEqual(summarizeActivity(entries, 'three', now).units, [['Episode', 11]])
   assert.equal(summarizeActivity(entries, 'three', now).finished, 1)
 })

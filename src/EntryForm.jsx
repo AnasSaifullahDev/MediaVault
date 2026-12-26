@@ -1,7 +1,7 @@
 import { DEFAULT_GENRE_PILLS, GAUGE_SEGMENTS } from './model.js'
 import { CoverImage } from './EntryCard.jsx'
 import ProgressHistoryEditor from './ProgressHistoryEditor.jsx'
-import { historyFor, historyCount, resizeHistory } from './progressHistory.js'
+import { historyFor, historyCount, numberedHistory, resizeHistory } from './progressHistory.js'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { TYPE_OPTIONS, GENRE_OPTIONS, PROGRESS_UNITS, STATUSES, pluralUnit, parseDateInput, isFinishBeforeStart, todayISO } from './model.js'
 import { MAX_SAVED_COVER_CHARS, compressCover, lookupSourceFor, LOOKUP_SOURCE_NAMES, searchLookup } from './lookup.js'
@@ -279,6 +279,12 @@ function EntryForm({ initialEntry, onSubmit, onBack, popular }) {
     }
     if (historyEdited && history.some((row) => row.date.length === 10 && row.date > todayISO())) {
       return setError('Progress dates cannot be in the future.')
+    }
+    if (historyEdited) {
+      const groups = numberedHistory(history).sort((a, b) => a.start - b.start)
+      if (groups.some((row, index) => index > 0 && row.start <= groups[index - 1].end)) {
+        return setError('Progress numbers cannot overlap. Give each unit only one date group.')
+      }
     }
 
     const startDateValue = parseDateInput(startDate)

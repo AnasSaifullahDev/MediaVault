@@ -8,6 +8,7 @@ import { historyFor, resizeHistory } from './progressHistory.js'
 import { EntryCard } from './EntryCard.jsx'
 import { EntryForm } from './EntryForm.jsx'
 import ThisMonth from './MonthActivity.jsx'
+import ActivityCalendar from './ActivityCalendar.jsx'
 import { Sidebar, StatusChoiceDialog } from './WorkspaceUI.jsx'
 import EntryTable from './EntryTable.jsx'
 import MobileTable from './MobileTable.jsx'
@@ -458,7 +459,7 @@ export default function App() {
 
   const pageTitle = page === 'dashboard'
     ? 'Dashboard'
-    : page === 'statistics' ? 'Statistics' : page === 'sync' ? 'Sync' : 'All Entries'
+    : page === 'statistics' ? 'Statistics' : page === 'sync' ? 'Sync' : page === 'calendar' ? 'Activity Calendar' : 'All Entries'
 
   return (
     <div className={`mv-app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -539,6 +540,8 @@ export default function App() {
 
         <div hidden={page !== 'sync'}><FileSyncPanel getEntries={() => latestLibrary.current.entries}
           applyEntries={(next) => commitEntries(() => next, false)} /></div>
+
+        {page === 'calendar' && <ActivityCalendar entries={entries} />}
 
         {page === 'statistics' && (
           entries.length ? <Suspense fallback={<p role="status">Loading statistics...</p>}><DashboardCharts entries={entries} /></Suspense> : <p className="mv-empty">Add entries to see statistics.</p>

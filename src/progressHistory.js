@@ -1,4 +1,4 @@
-// Dates can be exact days, legacy months, or empty when the date is unknown.
+﻿ // Dates may be exact days, legacy months, or unknown.
 export function normalizeHistory(history, fallbackUnit = 'Unit') {
   if (!Array.isArray(history)) return []
   return history.filter((item) => item && Number.isInteger(item.count) && item.count > 0)
@@ -6,6 +6,8 @@ export function normalizeHistory(history, fallbackUnit = 'Unit') {
       date: typeof item.date === 'string' && /^\d{4}-\d{2}(-\d{2})?$/.test(item.date) ? item.date : '',
       count: item.count,
       unit: typeof item.unit === 'string' && item.unit ? item.unit : fallbackUnit,
+      ...(Number.isInteger(item.start) && item.start > 0 && Number.isInteger(item.end) &&
+        item.end >= item.start && item.end - item.start + 1 === item.count && { start: item.start, end: item.end }),
     }))
 }
 
@@ -13,7 +15,6 @@ export function historyFor(entry) {
   if (!entry) return []
   const unit = entry.progressUnit || 'Unit'
   if (Array.isArray(entry.progressHistory)) return normalizeHistory(entry.progressHistory, unit)
-  // Preserve known daily and monthly activity when opening an older entry.
   const rows = []
   let remaining = entry.currentProgress || 0
   const months = Object.entries(entry.activity || {}).sort(([a], [b]) => a.localeCompare(b))
@@ -35,20 +36,35 @@ export function historyFor(entry) {
 
 export const historyCount = (rows) => rows.reduce((sum, row) => sum + row.count, 0)
 
+// Assign sequential numbers only where older records have no explicit range.
+export function numberedHistory(rows) {
+  let next = 1
+  return rows.map((row) => {
+    const start = row.start ?? next
+    const end = row.end ?? start + row.count - 1
+    next = Math.max(next, end + 1)
+    return { ...row, start, end }
+  })
+}
+
 export function resizeHistory(history, target, unit, date = '') {
-  const rows = history.map((row) => ({ ...row }))
+  const rows = numberedHistory(history).map((row) => ({ ...row }))
   let difference = Math.max(0, target || 0) - historyCount(rows)
   while (difference < 0 && rows.length) {
     const last = rows.at(-1)
     const remove = Math.min(last.count, -difference)
     last.count -= remove
+    last.end -= remove
     difference += remove
     if (!last.count) rows.pop()
   }
   if (difference > 0) {
     const last = rows.at(-1)
-    if (last && last.date === date && last.unit === unit) last.count += difference
-    else rows.push({ date, count: difference, unit })
+    const start = Math.max(0, ...rows.map((row) => row.end)) + 1
+    if (last && last.date === date && last.unit === unit && last.end === start - 1) {
+      last.count += difference
+      last.end += difference
+    } else rows.push({ date, count: difference, unit, start, end: start + difference - 1 })
   }
   return rows
 }
