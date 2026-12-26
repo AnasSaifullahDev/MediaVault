@@ -12,11 +12,9 @@ export function calendarRecords(entries, day) {
         .map(([unit, count]) => ({ unit, count }))
     }
     const latest = entry.status !== 'Completed' && entry.finishDate === day && entry.currentProgress > 0
-    if (latest) {
+    // Prefer the saved range whenever it exists, regardless of status.
+    if (latest && !rows.some((row) => Number.isInteger(row.start) && Number.isInteger(row.end))) {
       rows = [{ start: entry.currentProgress, end: entry.currentProgress, count: 1, unit: entry.progressUnit || 'Unit' }]
-    } else if (entry.status !== 'Completed' && rows.length && rows.every((row) => Number.isInteger(row.end))) {
-      const last = rows.reduce((a, b) => a.end > b.end ? a : b)
-      rows = [{ ...last, start: last.end, count: 1 }]
     }
     return events.length || rows.length ? [{ id: entry.id, title: entry.title, entry, events, rows }] : []
   })

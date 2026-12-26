@@ -30,3 +30,16 @@ test('unfinished legacy entry shows the latest chapter without claiming completi
   assert.deepEqual(record.rows, [{ start: 7, end: 7, count: 1, unit: 'Chapter' }])
   assert.deepEqual(record.entry, entry)
 })
+
+test('unfinished entries retain the entire saved chapter range on each date', () => {
+  const entry = { id: 'reader', title: "Omniscient Reader's Viewpoint", status: 'In Progress',
+    currentProgress: 182, progressUnit: 'Chapter', finishDate: '2026-12-25',
+    progressHistory: [
+      { date: '2026-12-13', count: 9, unit: 'Chapter', start: 162, end: 170 },
+      { date: '2026-12-25', count: 12, unit: 'Chapter', start: 171, end: 182 },
+    ] }
+  assert.deepEqual(calendarRecords([entry], '2026-12-13')[0].rows, [entry.progressHistory[0]])
+  const [record] = calendarRecords([entry], '2026-12-25')
+  assert.deepEqual(record.rows, [entry.progressHistory[1]])
+  assert.deepEqual(record.events, [])
+})

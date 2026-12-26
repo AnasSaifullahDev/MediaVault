@@ -63,12 +63,12 @@ export default function ActivityCalendar({ entries }) {
           </div>
           {record.events.length > 0 && <p>{record.events.join(' · ')}</p>}
           {record.rows.map((row, i) => <p key={i}>{row.start && row.end
-            ? `${pluralUnit(row.unit, row.count)} ${row.start === row.end ? row.start : `${row.start}–${row.end}`}`
+            ? `${row.unit === 'Chapter' ? row.unit : pluralUnit(row.unit, row.count)} ${row.start === row.end ? row.start : `${row.start} TO ${row.end}`}`
             : `${row.count} ${pluralUnit(row.unit, row.count)}`}</p>)}
           </div>
         </div>
       })}
     </div>
-    <p className="mv-pie-note">Completed entries show finish dates. Unfinished entries show their latest recorded part on the saved activity date.</p>
+    <p className="mv-pie-note">Saved progress ranges appear on their recorded dates for every status. Completed entries also show their finish date.</p>
   </section>
 }

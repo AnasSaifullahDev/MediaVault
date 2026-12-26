@@ -192,7 +192,7 @@ test('numbered ranges and undated progress appear correctly in the mobile calend
   await page.getByRole('button', { name: 'More', exact: true }).click()
   await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Activity Calendar' }).click()
   await expect(page.getByRole('heading', { name: 'Activity Calendar' })).toBeVisible()
-  await expect(page.locator('.mv-calendar-record')).toContainText('Episode 2')
+  await expect(page.locator('.mv-calendar-record')).toContainText('Episodes 1 TO 2')
   await expect(page.locator('.mv-calendar-grid')).toBeVisible()
 })
 

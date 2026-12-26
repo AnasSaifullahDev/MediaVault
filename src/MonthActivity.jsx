@@ -20,7 +20,7 @@ export default function ActivitySummary({ entries }) {
         </select>
       </label>
     </div>
-    <p className="mv-activity-range">{displayDate(start)} – {displayDate(end)}</p>
+    <p className="mv-activity-range">{displayDate(start)} TO {displayDate(end)}</p>
     <div className="mv-panel mv-month">
       <div className="mv-month-tiles">
         <div><span>Started</span><strong>{started}</strong></div>
