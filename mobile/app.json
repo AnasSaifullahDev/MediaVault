@@ -2,15 +2,20 @@
   "expo": {
     "name": "MediaVault",
     "slug": "media-vault",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
-    "icon": "./assets/mediavault-icon.png",
+    "icon": "./assets/mediavault-logo.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
     "android": {
-      "package": "dev.anassaifullah.mediavault"
+      "package": "dev.anassaifullah.mediavault",
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/mediavault-foreground.png",
+        "backgroundColor": "#ffffff"
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"

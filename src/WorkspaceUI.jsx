@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { ThemeToggle } from './NavTools.jsx'
+import { openBackupPicker } from './backupPicker.js'
 const RESUME_STATUSES = ['In Progress', 'On Hold', 'Dropped']
 
 // Asks the user to pick In Progress, On Hold or Dropped for a Completed
@@ -121,7 +122,7 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
           <img src="/Export Icon.png" alt="" className="mv-nav-icon" />
           <span className="mv-nav-text">Export backup</span>
         </button>
-        <button className="mv-nav-link" type="button" onClick={() => importInput.current?.click()}
+        <button className="mv-nav-link" type="button" onClick={() => openBackupPicker(importInput.current)}
           aria-label="Import backup"
           title={collapsed ? 'Import backup' : 'Load entries from a backup file'}>
           <img src="/Import Icon.png" alt="" className="mv-nav-icon" />

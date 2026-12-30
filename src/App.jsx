@@ -24,6 +24,28 @@ function loadView() {
 }
 
 const THEME_KEY = 'mediaVaultTheme'
+
+function ImportDialog({ notice, onClose, onConfirm }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return <dialog ref={ref} className="mv-modal-backdrop mv-entry-dialog" aria-label="Import backup"
+    onCancel={(event) => { event.preventDefault(); onClose() }}>
+    <section className="mv-modal mv-choice-modal">
+      <h2>Import backup</h2>
+      <p style={{ whiteSpace: 'pre-line' }}>{notice.message}</p>
+      <div className="mv-choice-actions">
+        {notice.entries && <button className="mv-button" type="button" onClick={onConfirm}>Import</button>}
+        <button className="mv-button mv-button-secondary" type="button" onClick={onClose}>
+          {notice.entries ? 'Cancel' : 'Close'}
+        </button>
+      </div>
+    </section>
+  </dialog>
+}
 const SORT_OPTIONS = [
   ['newest', 'Newest added'],
   ['oldest', 'Oldest added'],
@@ -82,6 +104,7 @@ export default function App() {
   const [moreOpen, setMoreOpen] = useState(false)
   const [filterSheetOpen, setFilterSheetOpen] = useState(false)
   const [columnsOpen, setColumnsOpen] = useState(false)
+  const [importNotice, setImportNotice] = useState(null)
   const [mobilePreferences, setMobilePreferences] = useStoredPreference('mediaVaultMobilePreferences',
     { buttons: 'icons', current: 'table', recent: 'cards' })
   const [mobileColumns, setMobileColumns] = useStoredPreference('mediaVaultMobileTableColumns', DEFAULT_MOBILE_COLUMNS)
@@ -261,7 +284,7 @@ export default function App() {
       const broken = list.length - validEntries.length
       const duplicateSummary = `${duplicates} duplicate ${duplicates === 1 ? 'entry will' : 'entries will'} be skipped.`
       if (imported.length === 0) {
-        window.alert('No entries imported. Every valid entry in this backup is a duplicate.')
+        setImportNotice({ message: 'No entries imported. Every valid entry in this backup is a duplicate.' })
         return
       }
 
@@ -273,18 +296,26 @@ export default function App() {
         broken ? `${broken} broken ${broken === 1 ? 'entry' : 'entries'} will be skipped.` : '',
         'All your other entries stay as they are.',
       ].filter(Boolean).join('\n')
-      if (!window.confirm(message)) return
-
-      // Keep the dates from the backup.
-      const saveError = commitEntries((previous) => [
-        ...imported, ...previous.filter((entry) => !importedIds.has(entry.id)),
-      ], false)
-      if (saveError) window.alert(saveError)
+      setImportNotice({ message, entries: imported, ids: importedIds })
     } catch (importError) {
-      window.alert(`Could not import this file. ${importError instanceof SyntaxError
+      setImportNotice({ message: `Could not import this file. ${importError instanceof SyntaxError
         ? 'It is not a valid backup file.'
-        : importError.message}`)
+        : importError.message}` })
     }
+  }
+
+  useEffect(() => {
+    const receiveBackup = (event) => importBackup({ text: async () => event.detail })
+    window.addEventListener('mediavault-native-import', receiveBackup)
+    return () => window.removeEventListener('mediavault-native-import', receiveBackup)
+  })
+
+  function confirmImport() {
+    const { entries: imported, ids } = importNotice
+    const error = commitEntries((previous) => [
+      ...imported, ...previous.filter((entry) => !ids.has(entry.id)),
+    ], false)
+    setImportNotice(error ? { message: error } : null)
   }
 
   function openForm(opener, entry = null) {
@@ -674,6 +705,8 @@ export default function App() {
           onCancel={() => { statusChoice.onCancel(); setStatusChoice(null) }}
         />
       )}
+      {importNotice && <ImportDialog notice={importNotice} onClose={() => setImportNotice(null)}
+        onConfirm={confirmImport} />}
     </div>
   )
 }

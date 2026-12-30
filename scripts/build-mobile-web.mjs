@@ -22,6 +22,11 @@ const output = (Array.isArray(result) ? result[0] : result).output
 let js = output.filter((item) => item.type === 'chunk').map((item) => item.code).join('\n')
 let css = output.filter((item) => item.type === 'asset' && item.fileName.endsWith('.css'))
   .map((item) => String(item.source)).join('\n')
+// Vite's CSS minifier emits Media Queries Level 4 range syntax. Older Android
+// WebViews ignore those queries, leaving the desktop sidebar visible and its
+// collapse rules inactive. Use the equivalent, widely supported syntax.
+css = css.replace(/\(width\s*<=\s*([\d.]+px)\)/g, '(max-width: $1)')
+  .replace(/\(width\s*>=\s*([\d.]+px)\)/g, '(min-width: $1)')
 for (const name of await readdir('public')) {
   if (!/\.(png|svg|jpg|webp)$/i.test(name)) continue
   const mime = name.endsWith('.svg') ? 'image/svg+xml' : name.endsWith('.jpg') ? 'image/jpeg' : name.endsWith('.webp') ? 'image/webp' : 'image/png'
