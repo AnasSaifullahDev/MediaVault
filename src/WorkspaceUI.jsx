@@ -63,7 +63,6 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
     ['entries', '/Entries Icon.png', 'All Entries'],
     ['statistics', '/Statistics Icon.png', 'Statistics'],
     ['calendar', '/Activity Calendar Icon.svg', 'Activity Calendar'],
-    ['sync', '/Sync Icon.png', 'Sync'],
   ]
 
   return (
@@ -93,8 +92,6 @@ function Sidebar({ page, setPage, collapsed, onToggle, theme, onToggleTheme, onE
               <svg className="mv-nav-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                 <path d={id === 'calendar'
                   ? 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'
-                  : id === 'sync'
-                  ? 'M20 7v5h-5M4 17v-5h5M5 9a8 8 0 0 1 14-2l1 5M4 12l1 5a8 8 0 0 0 14-2'
                   : 'M4 20h16M7 16V9m5 7V4m5 12v-5'} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
               </svg>
             )}

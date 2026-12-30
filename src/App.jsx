@@ -1,4 +1,3 @@
-import FileSyncPanel from './FileSyncPanel.jsx'
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import PinGrid from './PinGrid.jsx'
 import { MobileNavigation, LibraryFilterSheet, MobileViewToggle, MobileColumnsSheet } from './MobileUI.jsx'
@@ -459,7 +458,7 @@ export default function App() {
 
   const pageTitle = page === 'dashboard'
     ? 'Dashboard'
-    : page === 'statistics' ? 'Statistics' : page === 'sync' ? 'Sync' : page === 'calendar' ? 'Activity Calendar' : 'All Entries'
+    : page === 'statistics' ? 'Statistics' : page === 'calendar' ? 'Activity Calendar' : 'All Entries'
 
   return (
     <div className={`mv-app ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}>
@@ -537,9 +536,6 @@ export default function App() {
             {entries.length > 0 && <ThisMonth entries={entries} />}
           </>
         )}
-
-        <div hidden={page !== 'sync'}><FileSyncPanel getEntries={() => latestLibrary.current.entries}
-          applyEntries={(next) => commitEntries(() => next, false)} /></div>
 
         {page === 'calendar' && <ActivityCalendar entries={entries} />}
 

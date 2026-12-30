@@ -81,7 +81,10 @@ test('mobile filters, list view and settings are accessible', async ({ page }) =
   await page.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Open Example Anime' })).toBeVisible()
   await page.getByRole('button', { name: 'More', exact: true }).click()
-  await expect(page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: 'Sync' })).toBeVisible()
+  const more = page.getByRole('dialog', { name: 'More' })
+  await expect(more.getByRole('button', { name: 'Sync' })).toHaveCount(0)
+  await expect(more.getByRole('button', { name: 'Export backup' })).toBeVisible()
+  await expect(more.getByRole('button', { name: 'Import backup' })).toBeVisible()
   await page.getByRole('button', { name: 'Close', exact: true }).click()
 })
 

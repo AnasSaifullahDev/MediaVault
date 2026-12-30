@@ -87,7 +87,6 @@ export function MobileNavigation({ page, setPage, onCreate, moreOpen, setMoreOpe
       </details>
       <div className="mv-more-actions">
         <button type="button" onClick={() => navigate('calendar')}><ActionIcon name="calendar" />Activity Calendar</button>
-        <button type="button" onClick={() => navigate('sync')}><ActionIcon name="sync" />Sync</button>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <button type="button" onClick={onExport}><ActionIcon name="export" />Export backup</button>
         <button type="button" onClick={() => input.current?.click()}><ActionIcon name="import" />Import backup</button>

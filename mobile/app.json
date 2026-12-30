@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "MediaVault",
+    "slug": "media-vault",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/mediavault-icon.png",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "dev.anassaifullah.mediavault"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}

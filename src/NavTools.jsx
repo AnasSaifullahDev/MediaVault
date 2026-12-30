@@ -1,7 +1,6 @@
 export function ActionIcon({ name }) {
   const icons = {
     calendar: '/Activity Calendar Icon.svg',
-    sync: '/Sync Icon.png',
     light: '/Light Mode Icon.png',
     dark: '/Dark Mode Icon.png',
     export: '/Export Icon.png',
