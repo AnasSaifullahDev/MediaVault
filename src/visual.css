@@ -3,13 +3,13 @@
   --mv-space-4: 16px;
   --mv-space-6: 24px;
   --mv-radius: 12px;
-  --mv-focus: var(--mv-dark-focus, #a78bfa);
+  --mv-focus: var(--mv-theme-focus, #a78bfa);
 }
 
 .mv-sync-panel {
   max-width: 720px;
   padding: var(--mv-space-6);
-  border: 1px solid var(--mv-dark-strong-border, #554675);
+  border: 1px solid var(--mv-theme-strong-border, #554675);
   border-radius: var(--mv-radius);
 }
 .mv-sync-panel p { line-height: 1.6; }
