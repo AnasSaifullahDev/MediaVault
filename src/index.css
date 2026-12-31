@@ -21,8 +21,8 @@
   --mv-theme-extra-211a32: #e9f4ec;
   --mv-theme-extra-302341: #c2ddca;
   --mv-theme-extra-e1d2ff: #284435;
-  --mv-theme-extra-4b3a75: #b9d3c1;
-  --mv-theme-extra-6c4fd0: #c62836;
+  --mv-scrollbar-thumb: #b42332;
+  --mv-scrollbar-track: #e0eee3;
 }
 
 :root:not([data-theme="light"]) {
@@ -48,8 +48,8 @@
   --mv-theme-extra-211a32: #101e16;
   --mv-theme-extra-302341: #1c3828;
   --mv-theme-extra-e1d2ff: #d9eadf;
-  --mv-theme-extra-4b3a75: #284435;
-  --mv-theme-extra-6c4fd0: #d93a45;
+  --mv-scrollbar-thumb: #d93a45;
+  --mv-scrollbar-track: #0d1712;
 }
 
 :root {
@@ -588,14 +588,11 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 }
 
 /* ---------- scrollbars that match the app ---------- */
-html { scrollbar-width: thin; scrollbar-color: var(--mv-theme-extra-4b3a75, #4b3a75) var(--mv-theme-background, #0b0a12); }
+html { scrollbar-width: thin; scrollbar-color: var(--mv-scrollbar-thumb) var(--mv-scrollbar-track); }
 .mv-sidebar, .mv-table-wrap, .mv-sidebar-tools, .mv-lookup, dialog {
   scrollbar-width: thin;
-  scrollbar-color: var(--mv-theme-extra-6c4fd0, #6c4fd0) transparent;
+  scrollbar-color: var(--mv-scrollbar-thumb) var(--mv-scrollbar-track);
 }
-[data-theme="light"] { scrollbar-color: #a9c5b1 #f0f7f1; }
-[data-theme="light"] .mv-sidebar, [data-theme="light"] .mv-table-wrap, [data-theme="light"] .mv-sidebar-tools,
-[data-theme="light"] .mv-lookup, [data-theme="light"] dialog { scrollbar-color: #a9c5b1 transparent; }
 
 /* ---------- sidebar: Cards / Table view ---------- */
 @media (max-width: 720px) {
