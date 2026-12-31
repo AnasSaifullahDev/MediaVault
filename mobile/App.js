@@ -80,8 +80,8 @@ export default function App() {
   </SafeAreaView>
 }
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0b0a12', paddingTop: Platform.OS === 'android' ? 28 : 0 },
-  web: { flex: 1, backgroundColor: '#0b0a12' },
+  root: { flex: 1, backgroundColor: '#08100c', paddingTop: Platform.OS === 'android' ? 28 : 0 },
+  web: { flex: 1, backgroundColor: '#08100c' },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { color: '#d5c7ff' },
+  text: { color: '#c2d3c8' },
 })

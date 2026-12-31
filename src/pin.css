@@ -8,11 +8,11 @@
   align-items: start;
 }
 .pin { min-width: 0; }
-.pin-cover { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #f4f0fa; }
+.pin-cover { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--mv-dark-text, #f4f0fa); }
 .pin-cover img { display: block; width: 100%; height: auto; }
 .pin-cover img.pin-empty { aspect-ratio: 2 / 3; object-fit: contain; }
 .pin-cover:hover img { filter: brightness(.85); }
-.pin-cover:focus-visible { outline: 3px solid #9b76f7; outline-offset: 2px; }
+.pin-cover:focus-visible { outline: 3px solid var(--mv-dark-focus, #9b76f7); outline-offset: 2px; }
 .pin-badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; pointer-events: none; }
 .pin-badge { padding: 4px 9px; border-radius: 99px; background: #000a; color: #fff; font-size: 11px; font-weight: 700; }
 .pin-badges .mv-rating-badge { margin-left: auto; font-size: 11px; }
@@ -28,6 +28,6 @@
   .pin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
 }
 
-.pin-increment { display: block; margin-top: 8px; padding: 5px 10px; border: 1px solid #8060c8; border-radius: 8px; background: #7651cf; color: white; font-size: 12px; font-weight: 600; }
-.pin-increment:focus-visible, .mv-load-more:focus-visible { outline: 3px solid #b69bff; outline-offset: 3px; }
+.pin-increment { display: block; margin-top: 8px; padding: 5px 10px; border: 1px solid var(--mv-dark-extra-8060c8, #8060c8); border-radius: 8px; background: var(--mv-dark-extra-7651cf, #7651cf); color: white; font-size: 12px; font-weight: 600; }
+.pin-increment:focus-visible, .mv-load-more:focus-visible { outline: 3px solid var(--mv-dark-focus, #b69bff); outline-offset: 3px; }
 .mv-load-more { display: block; margin: 24px auto; }
