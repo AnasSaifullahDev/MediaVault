@@ -6,6 +6,14 @@
   --mv-theme-selected: #dceee2;
   --mv-theme-border: #c9dfce;
   --mv-theme-strong-border: #b9d3c1;
+  --mv-theme-table-header: #eaf4ed;
+  --mv-theme-table-header-text: #506b59;
+  --mv-theme-progress-start: #8054e8;
+  --mv-theme-progress-end: #c084fc;
+  --mv-theme-progress-track: #332d40;
+  --mv-theme-progress-status: #302943;
+  --mv-theme-progress-status-text: #d5c7ff;
+  --mv-theme-chart-accent: #8b6cf0;
   --mv-theme-primary: #c62836;
   --mv-theme-primary-hover: #a51f2e;
   --mv-theme-focus: #b42332;
@@ -26,30 +34,39 @@
 }
 
 :root:not([data-theme="light"]) {
-  --mv-theme-background: #08100c;
-  --mv-theme-glow: #123222;
-  --mv-theme-inset: #0d1712;
-  --mv-theme-surface: #121f18;
-  --mv-theme-selected: #1d3327;
-  --mv-theme-border: #24392d;
-  --mv-theme-strong-border: #355443;
+  --mv-theme-background: #0c0c0c;
+  --mv-theme-glow: #19221b;
+  --mv-theme-inset: #121613;
+  --mv-theme-surface: #191d1a;
+  --mv-theme-selected: #26352b;
+  --mv-theme-border: #2e3a31;
+  --mv-theme-strong-border: #405446;
+  --mv-theme-table-header: #233329;
+  --mv-theme-table-header-text: #b6d7be;
+  --mv-theme-accent-soft: #a6d6b1;
+  --mv-theme-progress-start: #527d5b;
+  --mv-theme-progress-end: #a6d6b1;
+  --mv-theme-progress-track: #29372d;
+  --mv-theme-progress-status: #263b2d;
+  --mv-theme-progress-status-text: #b6d7be;
+  --mv-theme-chart-accent: #a6d6b1;
   --mv-theme-primary: #d93a45;
   --mv-theme-primary-hover: #e5525c;
   --mv-theme-focus: #ff7a82;
-  --mv-theme-text: #f1f7f3;
-  --mv-theme-secondary: #c2d3c8;
-  --mv-theme-muted: #94aa9c;
+  --mv-theme-text: #f1f5f2;
+  --mv-theme-secondary: #c6d5ca;
+  --mv-theme-muted: #9eb4a4;
   --mv-theme-extra-493473: #482329;
   --mv-theme-extra-8a69ce: #e5525c;
   --mv-theme-extra-5b4a86: #a64a51;
   --mv-theme-extra-7651cf: #d93a45;
   --mv-theme-extra-8060c8: #e5525c;
-  --mv-theme-extra-3c305b: #254331;
-  --mv-theme-extra-211a32: #101e16;
-  --mv-theme-extra-302341: #1c3828;
-  --mv-theme-extra-e1d2ff: #d9eadf;
+  --mv-theme-extra-3c305b: #304839;
+  --mv-theme-extra-211a32: #18221b;
+  --mv-theme-extra-302341: #263b2d;
+  --mv-theme-extra-e1d2ff: #c4e0ca;
   --mv-scrollbar-thumb: #d93a45;
-  --mv-scrollbar-track: #0d1712;
+  --mv-scrollbar-track: #121613;
 }
 
 :root {
@@ -182,7 +199,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .mv-card-content { min-width: 0; flex: 1; }
 .mv-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .mv-card h3 { margin: 4px 0 10px; font-size: 17px; overflow-wrap: anywhere; }
-.mv-status { flex: 0 0 auto; border-radius: 99px; padding: 5px 8px; font-size: 10px; background: #302943; color: #d5c7ff; }
+.mv-status { flex: 0 0 auto; border-radius: 99px; padding: 5px 8px; font-size: 10px; background: var(--mv-theme-progress-status); color: var(--mv-theme-progress-status-text); }
 .status-completed { background: #17392e; color: #91e6c0; }
 .status-dropped { background: #45242d; color: #ffb4c2; }
 .status-on-hold { background: #45351d; color: #f4d18b; }
@@ -221,8 +238,8 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .mv-progress-line { align-items: center; gap: 8px; }
 .mv-progress-details { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mv-status.mv-rating-badge { background: var(--rating-color); color: #14111c; font-weight: 700; }
-.mv-progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: #332d40; }
-.mv-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8054e8, #c084fc); }
+.mv-progress-track { height: 7px; overflow: hidden; border-radius: 99px; background: var(--mv-theme-progress-track); }
+.mv-progress-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--mv-theme-progress-start), var(--mv-theme-progress-end)); }
 .mv-card-controls, .mv-progress-editor { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
 .mv-card-controls label, .mv-progress-editor label, .mv-filters label { flex: 1; min-width: 115px; }
 .mv-card label, .mv-form label, .mv-filters label { display: flex; flex-direction: column; gap: 6px; color: var(--mv-theme-muted, #b8afc7); font-size: 11px; font-weight: 700; }
@@ -407,7 +424,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .mv-month-tiles strong { display: block; margin-top: 6px; font-size: 28px; }
 .mv-month-label { margin: 0 0 10px; color: var(--mv-theme-muted, #9d91b6); font-size: 10px; font-weight: 800; letter-spacing: .16em; }
 .mv-month-row { display: grid; grid-template-columns: 90px 1fr 48px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; color: var(--mv-theme-secondary, #c5bdcf); }
-.mv-month-row .mv-gauge-bar span { background: #8b6cf0; }
+.mv-month-row .mv-gauge-bar span { background: var(--mv-theme-chart-accent); }
 .mv-month-row strong { text-align: right; color: var(--mv-theme-text, #f4f0fa); font-variant-numeric: tabular-nums; }
 .mv-month-empty { margin: 0; color: var(--mv-theme-muted, #a69db5); font-size: 13px; }
 @media (max-width: 720px) {
@@ -482,7 +499,7 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 .mv-lookup-source { flex-shrink: 0; padding: 3px 8px; border-radius: 99px; background: var(--mv-theme-selected, #292039); color: var(--mv-theme-focus, #c4b1ff); font-size: 10px; font-weight: 700; }
 [data-theme="light"] .mv-lookup-source { background: #fbe2e5; color: #a51f2e; }
 
-/* progress bar color follows the status badge (In Progress keeps the violet default) */
+/* Progress bar colors follow the status badge. */
 .mv-progress-fill.fill-completed { background: linear-gradient(90deg, #1f9e66, #5fe0a8); }
 .mv-progress-fill.fill-planned { background: linear-gradient(90deg, #3b6fe0, #8fb4ff); }
 .mv-progress-fill.fill-on-hold { background: linear-gradient(90deg, #c98a12, #f4d18b); }
@@ -531,10 +548,10 @@ button:disabled { cursor: not-allowed; opacity: .45; }
 /* ---------- table view ---------- */
 .mv-table-wrap { overflow-x: auto; border: 1px solid var(--mv-theme-border, #2d2739); border-radius: 12px; background: var(--mv-surface, var(--mv-theme-surface, #171421)); }
 .mv-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 980px; }
-.mv-table th { position: sticky; top: 0; background: var(--mv-theme-surface, #1d1929); text-align: left; color: var(--mv-theme-muted, #a69db5); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 11px 12px; border-bottom: 1px solid var(--mv-theme-border, #2d2739); white-space: nowrap; }
+.mv-table th { position: sticky; top: 0; background: var(--mv-theme-table-header); text-align: left; color: var(--mv-theme-table-header-text); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 11px 12px; border-bottom: 1px solid var(--mv-theme-border, #2d2739); white-space: nowrap; }
 .mv-th-sort { border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; padding: 0; }
 .mv-th-sort.active, .mv-th-sort:hover { color: var(--mv-theme-text, #f4f0fa); }
-.mv-table td { padding: 10px 12px; border-bottom: 1px solid #241f30; vertical-align: middle; color: var(--mv-theme-secondary, #ded7eb); }
+.mv-table td { padding: 10px 12px; border-bottom: 1px solid var(--mv-theme-border); vertical-align: middle; color: var(--mv-theme-secondary, #ded7eb); }
 .mv-table tbody tr:hover { background: var(--mv-theme-surface, #1e1a2a); }
 .mv-table tbody tr:last-child td { border-bottom: 0; }
 .mv-table-thumb { width: 36px; height: 52px; border-radius: 5px; object-fit: cover; display: block; background: var(--mv-theme-text, #f4f0fa); }
@@ -688,3 +705,31 @@ html { scrollbar-width: thin; scrollbar-color: var(--mv-scrollbar-thumb) var(--m
 /* Keep destructive actions distinct from primary buttons. */
 :root:not([data-theme="light"]) .mv-button-danger { background: transparent; border-color: #d93a45; color: #ff7a82; }
 :root:not([data-theme="light"]) .mv-button-danger:hover:not(:disabled) { background: #482329; border-color: #e5525c; color: #ff9da3; }
+
+:root:not([data-theme="light"]) .mv-muted,
+:root:not([data-theme="light"]) .mv-pie-legend li.active {
+  background: var(--mv-theme-selected);
+  color: var(--mv-theme-accent-soft);
+}
+:root:not([data-theme="light"]) .mv-date-details strong,
+:root:not([data-theme="light"]) .mv-rating,
+:root:not([data-theme="light"]) .mv-pie-legend li,
+:root:not([data-theme="light"]) .mv-gauge-value,
+:root:not([data-theme="light"]) .mv-gauge-counts b,
+:root:not([data-theme="light"]) .mv-gauge-row-value,
+:root:not([data-theme="light"]) .mv-gauge-total strong {
+  color: var(--mv-theme-secondary);
+}
+:root:not([data-theme="light"]) .mv-pie-value,
+:root:not([data-theme="light"]) .mv-pie-note,
+:root:not([data-theme="light"]) .mv-gauge-title,
+:root:not([data-theme="light"]) .mv-gauge-total,
+:root:not([data-theme="light"]) .mv-gauge-row-value small,
+:root:not([data-theme="light"]) .mv-table-empty {
+  color: var(--mv-theme-muted);
+}
+:root:not([data-theme="light"]) .mv-gauge-bar { background: var(--mv-theme-progress-track); }
+:root:not([data-theme="light"]) .mv-gauge-guide,
+:root:not([data-theme="light"]) .mv-gauge-inner,
+:root:not([data-theme="light"]) .mv-gauge-face circle,
+:root:not([data-theme="light"]) .mv-gauge-face path { stroke: var(--mv-theme-strong-border); }

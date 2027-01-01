@@ -11,6 +11,7 @@ A personal tracker for shows, films, books, manga, and other media. Built with R
 - Optional IMDb suggestions through OMDb
 - Statistics for types, statuses, genres, themes, and ratings
 - Local storage and JSON backups
+- Dark Theme: black surfaces with light green details and red accents
 
 ## Run locally
 
